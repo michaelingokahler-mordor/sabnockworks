@@ -1,0 +1,40 @@
+name: Update essay archive preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - articles/index.html
+      - tools/update-essay-preview.py
+      - .github/workflows/essay-preview.yml
+  workflow_dispatch:
+
+concurrency: essay-archive-preview
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            articles/index.html
+            tools/update-essay-preview.py
+          sparse-checkout-cone-mode: false
+      - run: python -m pip install beautifulsoup4==4.14.3
+      - run: python tools/update-essay-preview.py
+      - name: Save updated preview and request a Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=articles/index.html
+          if git diff --quiet -- "$file"; then exit 0; fi
+          jq -n --rawfile html "$file" --arg sha "$(git rev-parse "HEAD:$file")" \
+            '{branch:"main", message:"Refresh latest essay share image", sha:$sha, content:($html | @base64)}' |
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$file" --input - --silent
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -64,9 +64,17 @@ footer { align-items: end; background: #0a0c0b; border-top: 1px solid rgba(227,1
 .game-essay-link { border-left: 1px solid rgba(227,189,115,.45); margin-top: 2.6rem; padding: .25rem 0 .35rem 1.4rem; }.game-essay-link h3 { color: var(--paper-light); font-size: clamp(1.65rem,3vw,2.35rem); font-weight: 400; letter-spacing: -.04em; line-height: 1; margin: 0; }.game-essay-link > p:not(.record-kind) { color: #c8c1ae; font-size: 1rem; line-height: 1.62; margin: 1rem 0 1.4rem; }
 .work-copy > p.work-availability { color: var(--brass-light); font-size: .95rem; }
 .essay-reading-page .story-masthead-copy h1 { font-size: clamp(2.8rem,5.4vw,5.4rem); line-height: .98; max-width: 16ch; }
+.story-masthead-landscape { align-items: center; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: clamp(2rem,5vw,5rem); }
+.story-masthead-landscape .story-masthead-copy { padding-top: 0; }
+.story-masthead-landscape .story-masthead-copy h1 { font-size: clamp(2.4rem,4.7vw,4.6rem); max-width: none; }
+.article-prose h3 { color: var(--paper-light); font-size: clamp(1.35rem,2.4vw,1.9rem); font-weight: 400; line-height: 1.2; margin: 2.2rem 0 .85rem; }
+.article-prose .article-citation { color: var(--brass-light); font-size: .78em; text-underline-offset: .18em; white-space: nowrap; }
 .article-prose .article-sources { color: #b7ae96; font-size: .94rem; line-height: 1.6; padding-left: 1.25rem; }
 .article-prose .article-sources li + li { margin-top: .8rem; }
 .article-prose .article-sources a { color: var(--brass-light); text-underline-offset: .16em; }
+.article-prose .article-sources li { scroll-margin-top: 1.5rem; }
+.article-prose .article-sources li:target { color: var(--paper-light); }
+@media (max-width: 840px) { .story-masthead-landscape { grid-template-columns: minmax(0,1fr); } }
 .wizards-poster { display: block; height: auto; width: 100%; }
 .wizards-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 1.3rem; margin-top: 2rem; }
 .wizards-actions > a:not(.button),.wizards-community > a,.wizards-playlist-link a { color: var(--brass-light); font-family: "Courier New", monospace; font-size: .75rem; line-height: 1.6; text-underline-offset: .3em; }
