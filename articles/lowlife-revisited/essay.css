@@ -1,0 +1,17 @@
+.jacket { background: #102a32; color: #fff1d2; }
+.jacket-series { color: #f0ad72; }
+.jacket-title { font-size: 7.6cqw; }
+.jacket-sub { font-size: 3.2cqw; }
+.essay-subtitle { max-width: 24em; font: italic clamp(1.35rem, 3vw, 2.2rem)/1.25 Georgia, serif; }
+.origin-posts { padding-left: 1.4em; }
+.origin-posts li { margin-bottom: .5em; }
+.article-sources li span { display: block; font-size: .88em; }
+@media print {
+  .article-prose section:not(#imprint):not(#sources) p { font: 12pt/1.48 Georgia, serif; }
+  html[lang="en"] #after-lowlife { break-before: page; }
+  .story-prose section h3 { font: bold 12pt Georgia, serif; color: #372d21; margin: 6mm 0 2mm; }
+  .origin-posts li { color: #24211e; font: 10.7pt/1.45 Georgia, serif; margin-bottom: 1.5mm; }
+  .print-contents { margin-top: 8mm; }
+  .article-sources li { margin-bottom: 2mm; font-size: 10pt; line-height: 1.23; }
+  .article-sources li span { color: #4c4a43; }
+}
