@@ -1,0 +1,24 @@
+{
+  "source": "michaelingokahler-mordor/Velvet-Cruise",
+  "edition": "demo-e",
+  "release": "2026-12-04-demo-e-course-map-BYXl1-Cp",
+  "ruleset": "tour2",
+  "route": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "destination": "E",
+  "onlineRankings": false,
+  "statisticsEnabled": true,
+  "contentNotice": true,
+  "status": "published",
+  "entry": "releases/2026-12-04-demo-e-course-map-BYXl1-Cp/_app/index-BYXl1-Cp.js",
+  "assetsBase": "releases/2026-12-04-demo-e-course-map-BYXl1-Cp/",
+  "commit": "0b688ba778aab8917340053274641ee7505c02d2",
+  "trackedSourceClean": true,
+  "publishedAt": "2026-12-04T20:02:32+00:00",
+  "statisticsBackend": "shared-game-statistics"
+}
