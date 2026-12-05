@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>War of the Wizards Demo</title>
+  <meta name="description" content="Try War of the Wizards in your browser for up to 10 complete rounds per match.">
+  <style>
+    :root { color-scheme: dark; --gold: #e3bd73; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0e110e; color: #f1e8d2; }
+    body { font-family: Georgia, serif; display: flex; flex-direction: column; }
+    a { color: var(--gold); text-underline-offset: .22em; }
+    header { flex: none; min-height: 62px; padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; border-bottom: 1px solid #554a32; }
+    .brand { font-size: 17px; text-decoration: none; }
+    .availability { font-size: 14px; line-height: 1.5; }
+    .tools { display: flex; gap: 18px; align-items: center; }
+    button { cursor: pointer; background: var(--gold); color: #171a14; font: bold 13px Georgia, serif; border: 1px solid var(--gold); padding: 12px 20px; }
+    button:disabled { cursor: wait; opacity: .6; }
+    button:focus-visible, a:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    #stage { flex: 1; min-height: 0; position: relative; background: #000; overflow: hidden; }
+    #stage:fullscreen { width: 100vw; height: 100vh; }
+    #canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #welcome { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at top, #303725, #070a07); padding: 24px; overflow: auto; }
+    #welcome[hidden] { display: none; }
+    .card { width: min(100%, 560px); background: #101510ee; border: 1px solid #8e794c; padding: clamp(24px, 5vw, 44px); text-align: center; }
+    h1 { margin: 0 0 20px; font-size: clamp(29px, 5vw, 42px); font-weight: normal; }
+    .card p { line-height: 1.6; }
+    .card .availability { margin: 24px 0; border-left: 1px solid var(--gold); padding-left: 16px; text-align: left; }
+    #age-notice { width: min(calc(100% - 32px), 510px); max-height: calc(100% - 32px); color: inherit; margin: auto; }
+    #age-notice::backdrop { background: #070a07c9; }
+    #age-title { color: var(--gold); margin: 0 0 14px; font-size: clamp(22px, 4vw, 30px); }
+    #age-content { margin: 0 0 24px; }
+    #age-language { display: block; margin: 0 auto 20px; padding: 6px 12px; font: inherit; }
+    #age-language:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+    #progress { display: block; width: 100%; accent-color: var(--gold); margin: 18px 0 10px; }
+    #progress[hidden] { display: none; }
+    #status { min-height: 1.5em; font: 13px/1.5 Arial, sans-serif; color: #d0c8b3; }
+    #retry { display: none; }
+    #retry.visible { display: inline-block; margin-top: 12px; }
+    .hint { font: 12px/1.5 Arial, sans-serif; color: #bbb9aa; }
+    footer { padding: 5px 12px; flex: none; font: 12px/1.4 Arial, sans-serif; text-align: center; color: #bbb9aa; }
+    @media (max-width: 700px) { header { padding: 8px 12px; } header .availability { display: none; } .brand { font-size: 14px; } button { padding: 10px 14px; } }
+  </style>
+  <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+  <header>
+    <span class="brand">War of the Wizards Demo</span>
+    <div class="tools">
+      <button id="fullscreen" type="button">Fullscreen</button>
+    </div>
+  </header>
+  <main id="stage">
+    <canvas id="canvas" tabindex="0" aria-label="War of the Wizards game. Use your mouse and keyboard; How to play is available in the game."></canvas>
+    <section id="welcome" aria-labelledby="game-title">
+      <div class="card">
+        <h1 id="game-title">War of the Wizards</h1>
+        <p>Command your wizard. Summon creatures.<br>Call an illusion, or face a very real dragon.</p>
+        <p>Try the demo for up to 10 complete rounds per match.</p>
+        <button id="play" type="button" disabled>Play now</button>
+        <progress id="progress" hidden aria-label="Game download"></progress>
+        <p id="status" role="status" aria-live="polite">
+        </p>
+        <a id="retry" href="">Reload and try again</a>
+        <p class="hint">Desktop mouse and keyboard recommended.<br>Click or press a key in the game to enable audio.<br>Closing or reloading the page ends your match.</p>
+        <noscript>Enable JavaScript to play this game.</noscript>
+      </div>
+    </section>
+  </main>
+  <dialog id="age-notice" class="card" aria-labelledby="age-title" aria-describedby="age-content">
+    <h2 id="age-title"></h2>
+    <p id="age-content"></p>
+    <select id="age-language">
+      <option value="en" lang="en">English</option>
+      <option value="de" lang="de">Deutsch</option>
+      <option value="fr" lang="fr">Français</option>
+      <option value="pl" lang="pl">Polski</option>
+      <option value="tr" lang="tr">Türkçe</option>
+    </select>
+    <button id="age-continue" type="button" autofocus></button>
+  </dialog>
+  <footer>Left click: select / act · Right click your wizard or S: spellbook · D: dismount · Esc: cancel</footer>
+  <script type="application/json" id="age-copy">{"de": {"AGE_RECOMMENDATION": "Altersempfehlung ab 6 Jahren", "AGE_CONTENT_NOTICE": "Stilisierte Fantasy-Kämpfe und leichte Gruselelemente.", "AGE_CONTINUE": "Weiter zum Spiel", "TITLE_LANGUAGE": "Spielsprache wählen"}, "en": {"AGE_RECOMMENDATION": "Recommended for ages 6 and up", "AGE_CONTENT_NOTICE": "Stylised fantasy combat and mildly spooky scenes.", "AGE_CONTINUE": "Continue to the game", "TITLE_LANGUAGE": "Choose game language"}, "fr": {"AGE_RECOMMENDATION": "Âge conseillé à partir de 6 ans", "AGE_CONTENT_NOTICE": "Combats fantastiques stylisés et quelques éléments légèrement effrayants.", "AGE_CONTINUE": "Continuer vers le jeu", "TITLE_LANGUAGE": "Choisir la langue du jeu"}, "pl": {"AGE_RECOMMENDATION": "Zalecany wiek: od 6 lat", "AGE_CONTENT_NOTICE": "Stylizowane walki w świecie fantasy i łagodne elementy grozy.", "AGE_CONTINUE": "Przejdź do gry", "TITLE_LANGUAGE": "Wybierz język gry"}, "tr": {"AGE_RECOMMENDATION": "Önerilen yaş: 6 yaş ve üzeri", "AGE_CONTENT_NOTICE": "Stilize fantastik çatışmalar ve hafif ürkütücü öğeler.", "AGE_CONTINUE": "Oyuna devam et", "TITLE_LANGUAGE": "Oyun dilini seç"}}</script>
+  <script src="index.js"></script>
+  <script>
+    'use strict';
+    const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5804832,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('canvas');
+    const welcome = document.getElementById('welcome');
+    const play = document.getElementById('play');
+    const progress = document.getElementById('progress');
+    const status = document.getElementById('status');
+    const ageNotice = document.getElementById('age-notice');
+    const ageLanguage = document.getElementById('age-language');
+    const ageContinue = document.getElementById('age-continue');
+    const ageCopy = JSON.parse(document.getElementById('age-copy').textContent);
+    // A persistent store when available, with a fallback for reloading the same tab.
+window.wizardsPreferences = {
+  read(name) {
+    const key = 'war-of-the-wizards.' + name;
+    for (const storage of ['localStorage', 'sessionStorage']) {
+      try {
+        const value = window[storage].getItem(key);
+        if (value !== null) return value;
+      } catch (_) {}
+    }
+    return history.state?.wizardsPreferences?.[key] ?? null;
+  },
+  // Return the matching MenuPreferences.WebStorage value to Godot.
+  write(name, value) {
+    const key = 'war-of-the-wizards.' + name;
+    for (const storage of ['localStorage', 'sessionStorage']) {
+      try {
+        window[storage].setItem(key, value);
+        return storage === 'localStorage' ? 2 : 1;
+      } catch (_) {}
+    }
+    try {
+      const state = history.state ?? {};
+      history.replaceState({
+        ...state, wizardsPreferences: {...state.wizardsPreferences, [key]: value}
+      }, '');
+      return 1;
+    } catch (_) { return 0; }
+  }
+};
+
+    let noticeLanguageChanged = false;
+
+    function showAgeNotice() {
+      const savedLocale = window.wizardsPreferences.read('locale');
+      const browserLocales = navigator.languages.map(locale => locale.toLowerCase().split('-')[0]);
+      window.wizardsBrowserLocale = browserLocales.find(locale => Object.hasOwn(ageCopy, locale)) || 'en';
+      ageLanguage.value = Object.hasOwn(ageCopy, savedLocale) ? savedLocale : window.wizardsBrowserLocale;
+      translateAgeNotice();
+      ageNotice.showModal();
+      return new Promise(resolve => ageNotice.addEventListener('close', resolve, {once: true}));
+    }
+
+    function translateAgeNotice() {
+      const copy = ageCopy[ageLanguage.value];
+      ageNotice.lang = ageLanguage.value;
+      document.getElementById('age-title').textContent = copy.AGE_RECOMMENDATION;
+      document.getElementById('age-content').textContent = copy.AGE_CONTENT_NOTICE;
+      ageLanguage.setAttribute('aria-label', copy.TITLE_LANGUAGE);
+      ageContinue.textContent = copy.AGE_CONTINUE;
+    }
+
+    ageLanguage.addEventListener('change', () => {
+      noticeLanguageChanged = true;
+      translateAgeNotice();
+    });
+    ageNotice.addEventListener('cancel', event => event.preventDefault());
+    ageContinue.addEventListener('click', () => {
+      if (noticeLanguageChanged) {
+        window.wizardsLaunchLocale = ageLanguage.value;
+        window.wizardsPreferences.write('locale', ageLanguage.value);
+      }
+      ageNotice.close();
+    });
+
+    function fitCanvas() {
+      const width = Math.round(stage.clientWidth * window.devicePixelRatio);
+      const height = Math.round(stage.clientHeight * window.devicePixelRatio);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+    }
+    fitCanvas();
+    // Keep the engine inside the space below the website toolbar, including
+    // fullscreen. Adaptive mode sizes to the whole window instead of this area.
+    const engine = new Engine({
+      ...config,
+      onProgress(current, total) {
+        if (total > 0) {
+          progress.max = total;
+          progress.value = current;
+          status.textContent = 'Loading title and setup · ' + Math.floor(current / total * 100) + '%';
+        }
+      }
+    });
+    // Stream the release-matched archive into Godot's memory filesystem without
+// draining the download one Godot frame at a time.
+function installWizardsMatchLoader(engine, executable) {
+  window.downloadWizardsMatch = async (name, size, retry, progress, complete) => {
+    try {
+      const url = new URL(name, new URL(executable, document.baseURI));
+      const response = await fetch(url, {cache: retry ? 'reload' : 'default'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const reader = response.body.getReader();
+      const data = new Uint8Array(size);
+      let offset = 0;
+      let previous = -1;
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        data.set(value, offset);
+        offset += value.length;
+        const percent = Math.min(99, Math.floor(100 * offset / size));
+        if (percent !== previous) progress(percent);
+        previous = percent;
+      }
+      if (offset !== size) throw new Error('Incomplete match download');
+      engine.copyToFS('/tmp/wizards-match.zip', data);
+    } catch (error) {
+      console.warn('Match download:', error);
+      complete(false);
+      return;
+    }
+    complete(true);
+  };
+}
+
+installWizardsMatchLoader(engine, config.executable);
+    const sizeObserver = new ResizeObserver(fitCanvas);
+    sizeObserver.observe(stage);
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+    document.getElementById('fullscreen').addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await stage.requestFullscreen();
+        canvas.focus();
+      } catch (_) {
+        status.textContent = 'Fullscreen is unavailable in this browser. You can keep playing in this window.';
+      }
+    });
+    play.addEventListener('click', async () => {
+      play.disabled = true;
+      const missing = Engine.getMissingFeatures({ threads: false });
+      if (missing.length) {
+        status.textContent = 'This browser cannot run the game: ' + missing.join(', ') + '. Try a current desktop browser with WebGL 2 enabled.';
+        return;
+      }
+      progress.hidden = false;
+      status.textContent = 'Loading the title and game setup.';
+      const acknowledged = showAgeNotice();
+      const executable = config.executable;
+      const pack = config.mainPack || executable + '.pck';
+      try {
+        // Fetch the title package while the notice is open. Godot starts and
+        // accepts input only after confirmation and the downloads.
+        await Promise.all([
+          acknowledged,
+          Engine.load(executable, config.fileSizes[executable + '.wasm']),
+          engine.init(executable),
+          engine.preloadFile(pack, pack)
+        ]);
+        await engine.start({
+          args: ['--main-pack', pack, ...(config.args || [])],
+          canvas,
+          canvasResizePolicy: 0,
+          onExit() {
+            welcome.hidden = false;
+            status.textContent = 'The game has ended. Reload to play again.';
+            document.getElementById('retry').classList.add('visible');
+          }
+        });
+        fitCanvas();
+        welcome.hidden = true;
+        canvas.focus();
+      } catch (error) {
+        console.error(error);
+        status.textContent = 'The game could not start. Please reload or try another desktop browser.';
+        progress.hidden = true;
+        document.getElementById('retry').classList.add('visible');
+      }
+    });
+    play.disabled = false;
+  </script>
+</body>
+</html>
+
