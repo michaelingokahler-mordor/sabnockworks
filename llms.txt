@@ -10,13 +10,15 @@ Publisher: Sabnock Works, Germany
 
 - [Sabnock Works](https://sabnockworks.com/): Studio overview featuring Lathmar: The Fallen Depths, War of the Wizards, Routes of Africa, Velvet Cruise and Lathmar: Emerald Hollows.
 - [Lathmar: The Fallen Depths](https://lathmar.de/): A dark fantasy dungeon crawler inspired by classic 1990s roleplaying games.
-- [War of the Wizards](https://sabnockworks.com/games/war-of-the-wizards/): Turn-based fantasy tactics inspired by Julian Gollop's Chaos, with 73 spells, creature summoning and illusion bluffs. Play the full browser version free while in development; feedback appreciated. A separate Windows demo and gameplay videos are also available.
+- [War of the Wizards](https://sabnockworks.com/games/war-of-the-wizards/): Turn-based fantasy tactics inspired by Julian Gollop's Chaos, with 93 spells, creature summoning and illusion bluffs. Play the full browser version free while in development; feedback appreciated. A separate Windows demo and gameplay videos are also available.
+- [Play War of the Wizards](https://sabnockworks.com/games/war-of-the-wizards/play/): Full browser game, free while in development, for two to eight wizards against AI or in local shared-screen play.
+- [War of the Wizards Web Demo v0.12.58](https://sabnockworks.com/games/war-of-the-wizards/demo/): Browser demo with up to 10 complete rounds per match.
 - [Routes of Africa](https://sabnockworks.com/games/routes-of-africa/): A historical expedition strategy game about exploration, route planning, documentation, and resource management in 19th-century North and Central Africa.
-- [Velvet Cruise](https://sabnockworks.com/games/velvet-cruise/): Game information, screenshots and controls. Full version for Windows and Mac coming soon, with fifteen stages and five finish lines. Play the free browser demo to Ending E.
+- [Velvet Cruise](https://sabnockworks.com/games/velvet-cruise/): Game information, screenshots and controls. Full version for Windows and Mac available on itch.io, with fifteen stages and five finish lines. Play the free browser demo to Ending E.
 - [Play the Velvet Cruise Demo](https://sabnockworks.com/games/more-projects/velvet-cruise/): Five coastal stages ending at Twilight Bay (Ending E). Keyboard and touch controls, local records, and an age/content notice before play.
 
-- [Lathmar: Emerald Hollows](https://sabnockworks.com/games/emerald-hollows/): Game information, controls and a Play the Game link for the cave action-puzzle game. Fifty caves, keyboard and touch controls, and English and German text. Free to play while in development.
-- [Play Lathmar: Emerald Hollows](https://sabnockworks.com/games/more-projects/emerald-hollows/): The existing playable browser edition.
+- [Lathmar: Emerald Hollows](https://sabnockworks.com/games/emerald-hollows/): Game information, controls and a Play the Game link for the cave action-puzzle game. 100 handcrafted caves across ten chapters (version 0.16), keyboard and touch controls, and English and German text. Free to play while in development.
+- [Play Lathmar: Emerald Hollows](https://sabnockworks.com/games/more-projects/emerald-hollows/): Playable browser edition v0.16 with 100 caves across ten chapters.
 - [More Projects archive](https://sabnockworks.com/games/more-projects/): The earlier combined game page, retained with its section links for existing external posts. Current homepage navigation uses the individual game information pages above.
 
 ## Tabletop Roleplaying Material
@@ -32,6 +34,10 @@ Publisher: Sabnock Works, Germany
 - [Why We Keep Remaking Chaos](https://sabnockworks.com/articles/chaos/): Essay 06 on Julian Gollop's ZX Spectrum game, fan remakes, and the Amiga origins of War of the Wizards. Also available [in German](https://sabnockworks.com/articles/chaos/de/).
 - [Freyr and the Gifts of the Gods](https://sabnockworks.com/articles/freyr/): Essay 07 follows Ingo, Ing and Freyr through six illustrated chapters. Read [in German](https://sabnockworks.com/articles/freyr/de/), download either essay PDF or find the [four companion adventures](https://sabnockworks.com/tabletop/#freyr-adventures) in both languages.
 - [The Story of a Legend: David Allen and Mordor](https://sabnockworks.com/articles/david-allen-and-mordor/): Essay 08 on the making and preservation of Mordor, with interviews and linked sources. [German edition](https://sabnockworks.com/articles/david-allen-and-mordor/de/). Both editions include a PDF.
+- [From the Arcade Table to the Amiga](https://sabnockworks.com/articles/from-the-arcade-table-to-the-amiga/): Essay 09. [German edition](https://sabnockworks.com/articles/from-the-arcade-table-to-the-amiga/de/).
+- [Edgar Vigdal and the Next Round](https://sabnockworks.com/articles/edgar-vigdal-and-the-next-round/): Essay 10. [German edition](https://sabnockworks.com/articles/edgar-vigdal-and-the-next-round/de/).
+- [Deluxe Galaga Enhanced and the Open Questions](https://sabnockworks.com/articles/deluxe-galaga-enhanced/): Essay 11. [German edition](https://sabnockworks.com/articles/deluxe-galaga-enhanced/de/).
+- [Lowlife Revisited](https://sabnockworks.com/articles/lowlife-revisited/): Essay 12. [German edition](https://sabnockworks.com/articles/lowlife-revisited/de/).
 
 ## Dark Fantasy Fiction
 

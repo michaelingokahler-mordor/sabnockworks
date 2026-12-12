@@ -2,15 +2,19 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://sabnockworks.com/</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-12-12</lastmod>
   </url>
   <url>
     <loc>https://sabnockworks.com/games/war-of-the-wizards/</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://sabnockworks.com/games/war-of-the-wizards/play/</loc>
     <lastmod>2026-10-24</lastmod>
+  </url>
+  <url>
+    <loc>https://sabnockworks.com/games/war-of-the-wizards/demo/</loc>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://sabnockworks.com/games/routes-of-africa/</loc>
@@ -22,11 +26,11 @@
   </url>
   <url>
     <loc>https://sabnockworks.com/games/emerald-hollows/</loc>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-12-12</lastmod>
   </url>
   <url>
     <loc>https://sabnockworks.com/games/more-projects/</loc>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://sabnockworks.com/games/more-projects/velvet-cruise/</loc>
@@ -34,7 +38,7 @@
   </url>
   <url>
     <loc>https://sabnockworks.com/games/more-projects/emerald-hollows/</loc>
-    <lastmod>2026-10-18</lastmod>
+    <lastmod>2026-12-05</lastmod>
   </url>
   <url>
     <loc>https://sabnockworks.com/tabletop/</loc>
