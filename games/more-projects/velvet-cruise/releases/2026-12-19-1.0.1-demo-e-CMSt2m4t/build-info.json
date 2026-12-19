@@ -1,0 +1,26 @@
+{
+  "source": "michaelingokahler-mordor/Velvet-Cruise",
+  "edition": "demo-e",
+  "release": "1.0.1-demo-e",
+  "ruleset": "tour2",
+  "route": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "destination": "E",
+  "onlineRankings": false,
+  "statisticsEnabled": true,
+  "contentNotice": true,
+  "status": "prepared",
+  "entry": "_app/index-CMSt2m4t.js",
+  "assetsBase": "./",
+  "commit": "27dc432e30f90298d0365800f4e4a62f1bf2c07f",
+  "trackedSourceClean": true,
+  "statisticsBackend": "shared-game-statistics",
+  "preparedAt": "2026-12-19T13:05:27.877367+00:00",
+  "version": "1.0.1",
+  "mapStages": 15
+}
