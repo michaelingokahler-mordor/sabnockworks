@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Play the full War of the Wizards in your browser. Free to play while in development. Feedback appreciated.">
   <title>Play War of the Wizards | Sabnock Works</title>
@@ -40,7 +42,25 @@
   <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
-</head>
+    <link rel="canonical" href="https://sabnockworks.com/games/war-of-the-wizards/play/">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "War of the Wizards",
+  "url": "https://sabnockworks.com/games/war-of-the-wizards/play/",
+  "inLanguage": "en",
+  "description": "Play the full War of the Wizards in your browser. Free to play while in development. Feedback appreciated.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Sabnock Works",
+    "@id": "https://sabnockworks.com/#organization"
+  },
+  "gamePlatform": "Web browser",
+  "applicationCategory": "Game"
+}
+    </script>
+  </head>
 <body>
   <header>
     <a class="brand" href="../">Sabnock Works / War of the Wizards</a>
@@ -66,7 +86,7 @@
       </div>
     </section>
   </main>
-  <footer>Left click: select / act · Right click your wizard or S: spellbook · D: dismount · Esc: cancel</footer>
+  <footer>Left click: select / act · Right click your wizard or S: spellbook · D: dismount · Esc: cancel · <a href="/imprint.html#copyright" target="_blank" rel="noopener">© Sabnock Works</a></footer>
   <script src="index.js"></script>
   <script>
     'use strict';

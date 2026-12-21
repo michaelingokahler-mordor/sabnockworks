@@ -3,8 +3,12 @@
 > Sabnock Works is an independent game studio creating dark fantasy dungeon crawlers, historical strategy games, free d20 tabletop material, essays, and fiction.
 
 Canonical site: https://sabnockworks.com/
-Language: English
+Languages: English and German
 Publisher: Sabnock Works, Germany
+
+- [About Sabnock Works and Michael Kahler](https://sabnockworks.com/about/)
+- [Copyright and usage terms](https://sabnockworks.com/imprint.html#copyright)
+- [Content creator policy](https://sabnockworks.com/imprint.html#creators)
 
 ## Games
 

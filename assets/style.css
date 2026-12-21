@@ -250,3 +250,23 @@ footer { align-items: end; background: #0a0c0b; border-top: 1px solid rgba(227,1
     gap: .1rem .45rem;
   }
 }
+
+.site-rights {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55rem 1.15rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid #e3bd7338;
+  font: .82rem/1.6 system-ui, sans-serif;
+  color: #cfc5ac;
+  text-align: center;
+}
+.site-rights a { color: #e3bd73; text-underline-offset: .22em; }
+.usage-link { font: .85rem/1.5 system-ui, sans-serif; text-underline-offset: .2em; }
+.imprint-sheet .eyebrow { color: #765424; }
+@media (max-width: 520px) {
+  .more-project-controls dl > div { flex-wrap: wrap; }
+  .site-header nav { max-width: 100%; flex-wrap: wrap; }
+}

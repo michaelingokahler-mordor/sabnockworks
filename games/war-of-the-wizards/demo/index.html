@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>War of the Wizards Demo v0.12.60</title>
   <meta name="description" content="Try War of the Wizards in your browser for up to 10 complete rounds per match.">
@@ -45,7 +47,25 @@
   <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
-</head>
+    <link rel="canonical" href="https://sabnockworks.com/games/war-of-the-wizards/demo/">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "War of the Wizards",
+  "url": "https://sabnockworks.com/games/war-of-the-wizards/demo/",
+  "inLanguage": "en",
+  "description": "Try War of the Wizards in your browser for up to 10 complete rounds per match.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Sabnock Works",
+    "@id": "https://sabnockworks.com/#organization"
+  },
+  "gamePlatform": "Web browser",
+  "applicationCategory": "Game"
+}
+    </script>
+  </head>
 <body>
   <header>
     <span class="brand">War of the Wizards Demo</span>
@@ -82,7 +102,7 @@
     </select>
     <button id="age-continue" type="button" autofocus></button>
   </dialog>
-  <footer>Left click: select / act · Right click your wizard or S: spellbook · D: dismount · Esc: cancel</footer>
+  <footer>Left click: select / act · Right click your wizard or S: spellbook · D: dismount · Esc: cancel · <a href="/imprint.html#copyright" target="_blank" rel="noopener">© Sabnock Works</a></footer>
   <script type="application/json" id="age-copy">{"de": {"AGE_RECOMMENDATION": "Altersempfehlung ab 6 Jahren", "AGE_CONTENT_NOTICE": "Stilisierte Fantasy-Kämpfe und leichte Gruselelemente.", "AGE_CONTINUE": "Weiter zum Spiel", "TITLE_LANGUAGE": "Spielsprache wählen"}, "en": {"AGE_RECOMMENDATION": "Recommended for ages 6 and up", "AGE_CONTENT_NOTICE": "Stylised fantasy combat and mildly spooky scenes.", "AGE_CONTINUE": "Continue to the game", "TITLE_LANGUAGE": "Choose game language"}, "fr": {"AGE_RECOMMENDATION": "Âge conseillé à partir de 6 ans", "AGE_CONTENT_NOTICE": "Combats fantastiques stylisés et quelques éléments légèrement effrayants.", "AGE_CONTINUE": "Continuer vers le jeu", "TITLE_LANGUAGE": "Choisir la langue du jeu"}, "pl": {"AGE_RECOMMENDATION": "Zalecany wiek: od 6 lat", "AGE_CONTENT_NOTICE": "Stylizowane walki w świecie fantasy i łagodne elementy grozy.", "AGE_CONTINUE": "Przejdź do gry", "TITLE_LANGUAGE": "Wybierz język gry"}, "tr": {"AGE_RECOMMENDATION": "Önerilen yaş: 6 yaş ve üzeri", "AGE_CONTENT_NOTICE": "Stilize fantastik çatışmalar ve hafif ürkütücü öğeler.", "AGE_CONTINUE": "Oyuna devam et", "TITLE_LANGUAGE": "Oyun dilini seç"}}</script>
   <script src="index.js"></script>
   <script>
