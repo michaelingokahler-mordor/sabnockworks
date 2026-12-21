@@ -1,0 +1,52 @@
+name: Sabnock Works availability
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/site-monitor/**'
+      - '.github/workflows/site-monitor.yml'
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: sabnock-site-monitor
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/site-monitor/
+      - name: Restore incident and certificate history
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/sabnock-status.json
+          key: site-monitor-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: site-monitor-v1-
+      - name: Check HTTPS, redirects, games, downloads and certificates
+        id: probes
+        env:
+          TZ: Europe/Berlin
+        run: python3 .github/site-monitor/check.py
+      - name: Open, update or close the public incident
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/site-monitor/incident.py
+      - name: Record changes even if the website is down
+        if: ${{ !cancelled() && steps.probes.outputs.changed == 'true' }}
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/sabnock-status.json
+          key: site-monitor-v1-${{ github.run_id }}-${{ github.run_attempt }}
