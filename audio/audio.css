@@ -58,3 +58,8 @@ details div { white-space: pre-line; padding: 1rem 0; }
   details { margin-left: 3rem; }
 }
 @media (max-width: 400px) { .archive-hero h1 { font-size: 14vw; } }
+
+.book img { max-width: 370px; height: auto; margin: auto; }
+.book .credits { font-size: .95rem; }
+.book + .sleeve { border-top: 1px solid #e3bd7350; }
+.book .deck { padding-block: 1rem; border-block: 1px solid #e3bd7350; }
