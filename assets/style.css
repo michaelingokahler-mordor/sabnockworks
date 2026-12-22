@@ -192,15 +192,21 @@ footer { align-items: end; background: #0a0c0b; border-top: 1px solid rgba(227,1
 @media (max-width: 840px) { .more-projects-list { width: calc(100% - 2.8rem); }.more-project-feature { grid-template-columns: 1fr; }.more-project-gallery { gap: 1.5rem; grid-template-columns: 1fr; } }
 @media (max-width: 380px) { .more-project-controls dl { grid-template-columns: 1fr; } }
 
-/* Shared main navigation */
-.site-header nav[aria-label="Main navigation"] {
+/* Shared main navigation, including the German article headers. */
+.site-header .nav-external {
+  white-space: nowrap;
+}
+.site-header .nav-external span {
+  color: var(--brass-light);
+}
+.site-header nav[aria-label] {
   flex-wrap: wrap;
   justify-content: center;
 }
-.site-header nav[aria-label="Main navigation"] a[aria-current="page"] {
+.site-header nav[aria-label] a[aria-current="page"] {
   color: var(--brass-light);
 }
-.site-header nav[aria-label="Main navigation"] a:focus-visible {
+.site-header nav[aria-label] a:focus-visible {
   outline: 2px solid var(--brass-light);
   outline-offset: 3px;
 }
@@ -220,13 +226,13 @@ footer { align-items: end; background: #0a0c0b; border-top: 1px solid rgba(227,1
     grid-column: 2;
     grid-row: 1;
   }
-  .site-header nav[aria-label="Main navigation"] {
+  .site-header nav[aria-label] {
     gap: .15rem .9rem;
     grid-column: 1 / -1;
     grid-row: 2;
     min-width: 0;
   }
-  .site-header nav[aria-label="Main navigation"] a {
+  .site-header nav[aria-label] a {
     align-items: center;
     display: inline-flex;
     justify-content: center;
@@ -237,6 +243,14 @@ footer { align-items: end; background: #0a0c0b; border-top: 1px solid rgba(227,1
     white-space: nowrap;
   }
 }
+@media (max-width: 600px) {
+  /* Keep Audio, LottoRadar and Imprint together on the second row. */
+  .site-header nav[aria-label] {
+    width: min(100%, 18rem);
+    justify-self: center;
+    gap: .1rem .45rem;
+  }
+}
 @media (max-width: 480px) {
   .site-header {
     grid-template-columns: minmax(0,1fr);
@@ -245,9 +259,6 @@ footer { align-items: end; background: #0a0c0b; border-top: 1px solid rgba(227,1
   .site-header > .wordmark {
     grid-column: 1 / -1;
     justify-self: center;
-  }
-  .site-header nav[aria-label="Main navigation"] {
-    gap: .1rem .45rem;
   }
 }
 
