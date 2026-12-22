@@ -7,18 +7,18 @@ Static website for Sabnock Works.
 - `index.html` - homepage
 - `imprint.html` - legal notice
 - `assets/style.css` - website design
+- `assets/works.css` - homepage games, workshop and planning sections
 - `assets/media/` - website images
 
 GitHub Pages publishes the root of the `main` branch directly. No Node.js, build process, or deployment workflow is required.
 
 ## War of the Wizards web edition
 
-The full Godot browser edition lives at `games/war-of-the-wizards/play/`.
-The game page links to it with **Play online**. Both pages show
-**Free to play while in development.** and **Feedback appreciated.**
-The feedback link opens an email with the subject `War of the Wizards feedback`.
-The browser edition has no ten-round demo limit. The separate Windows demo
-retains its own ten-round limit.
+The Windows and macOS editions are released on itch.io. Both the homepage
+and game page link to the store and the ten-round browser demo at
+`games/war-of-the-wizards/demo/`. The separate Windows demo also has a ten-round limit.
+The game page keeps a link to the earlier, free browser edition at
+`games/war-of-the-wizards/play/`. This edition has no round limit.
 
 Copy the reviewed web deployment from the game repository's
 `builds/web/deployment/` directory. Preserve the exported file names and keep
@@ -29,9 +29,18 @@ are documented in the game repository.
 
 ## Game information pages
 
-The information pages are `games/velvet-cruise/` and `games/emerald-hollows/`.
-Homepage images, titles and themed links lead to these pages. Each information
-page links to its browser edition. Velvet Cruise uses **Play the Demo**; Emerald Hollows uses **Play the Game**.
+The homepage shows the releases, free game and public beta under **Play now**.
+Images and titles lead to the corresponding game pages. Demo and play links
+go straight to the browser editions. International Kumite opens the public
+beta on itch.io. The closed alpha links to lathmar.de. The four other workshop
+projects use native disclosures. Routes of Africa is in planning.
+When availability changes, update the homepage, game page, sharing and
+structured metadata, and `llms.txt` together.
+
+With the same local server and Playwright setup as the Velvet Cruise checks,
+run `node tools/check-works.cjs` to verify game links, status text, keyboard
+navigation and responsive layouts. Pass the server URL to use a port other than 8080.
+
 Keep `games/more-projects/index.html` and its `#velvet-cruise` and
 `#emerald-hollows` anchors available for older external posts.
 

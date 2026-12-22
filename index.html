@@ -5,21 +5,22 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests; default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://emerald-hollows-api.emerald-hollows.workers.dev">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Explore games from Sabnock Works: Lathmar, War of the Wizards, Routes of Africa, Velvet Cruise and Emerald Hollows, plus free tabletop material, essays and fiction.">
+    <meta name="description" content="Explore games from Sabnock Works. Try arcade racing, wizard duels and cave puzzles, then discover our tabletop adventures, essays, stories and audio.">
     <link rel="canonical" href="https://sabnockworks.com/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Sabnock Works">
     <meta property="og:title" content="Sabnock Works | Dungeon Crawlers, Strategy Games &amp; Dark Fantasy">
-    <meta property="og:description" content="Try the Velvet Cruise browser demo. Play Lathmar: Emerald Hollows free while in development. Plus free tabletop material, essays and fiction.">
+    <meta property="og:description" content="Try the Velvet Cruise and War of the Wizards demos, play Lathmar: Emerald Hollows for free or join the International Kumite public beta.">
     <meta property="og:url" content="https://sabnockworks.com/">
     <meta property="og:image" content="https://sabnockworks.com/assets/media/lathmar.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Sabnock Works | Dungeon Crawlers, Strategy Games &amp; Dark Fantasy">
-    <meta name="twitter:description" content="Try the Velvet Cruise browser demo. Play Lathmar: Emerald Hollows free while in development. Plus free tabletop material, essays and fiction.">
+    <meta name="twitter:description" content="Try the Velvet Cruise and War of the Wizards demos, play Lathmar: Emerald Hollows for free or join the International Kumite public beta.">
     <meta name="twitter:image" content="https://sabnockworks.com/assets/media/lathmar.webp">
     <title>Sabnock Works | Dungeon Crawlers, Strategy Games &amp; Dark Fantasy</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/style.css?v=works">
+    <link rel="stylesheet" href="assets/works.css">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -68,93 +69,159 @@
           <p class="eyebrow">Independent game studio</p>
           <h1>Old souls.<br><em>New tools.</em><br>Strange routes and fallen worlds.</h1>
           <p class="hero-intro">Sabnock Works is an independent game studio creating dark fantasy dungeon crawlers, historical strategy games, free tabletop RPG material, and fiction for people who still keep a map folded in their pocket.</p>
-          <a class="button button-primary" href="#works">Explore the works <span aria-hidden="true">&#8595;</span></a>
+          <a class="button button-primary" href="#works">Explore our games <span aria-hidden="true">&#8595;</span></a>
         </div>
         <img class="hero-seal" src="assets/media/sabnock-seal.webp" alt="Sabnock Works brass maker's seal">
         <p class="hero-note">Scroll for the cabinet of curious things</p>
       </section>
 
-      <section class="works-section" id="works">
-        <div class="section-heading">
-          <p class="eyebrow">The works</p>
-          <h2>Five games in progress.</h2>
-          <p>From fallen worlds to the open road.</p>
-        </div>
-        <div class="work-list">
-          <article class="work-card work-card-lathmar">
-            <div class="work-number">01</div>
-            <div class="work-copy">
-              <p class="work-kind">Dark fantasy dungeon crawler</p>
-              <h3><a class="work-title-link" href="https://lathmar.de/">Lathmar: The Fallen Depths</a></h3>
-              <p>A living underworld of bargains, old wounds, and cities built over things that never truly died. Lathmar is a dark fantasy dungeon crawler inspired by classic 1990s roleplaying games: enter with a lantern, a party, and no certainty of return.</p>
-              <a href="https://lathmar.de/">Enter the Depths <span aria-hidden="true">&#8594;</span></a>
-            </div>
-            <a class="work-image-wrap" id="lathmar" href="https://lathmar.de/">
-              <img class="work-image" src="assets/media/lathmar.webp" alt="Lathmar: The Fallen Depths game website">
-              <span class="image-label">From the workshop archive</span>
-            </a>
-          </article>
+      <section class="works-section" id="works" aria-label="The works">
+        <section class="works-showcase" aria-label="Play now">
+          <div class="works-label works-divider">
+            <svg width="26" height="26" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <circle cx="15" cy="15" r="13.8"/><path d="M7 11h16m-12-2v8l4 4 4-4V9m-4 5v10M7 19l8-5 8 5"/><circle cx="15" cy="7" r="1.6"/>
+            </svg>
+            The works
+          </div>
+          <div class="works-heading">
+            <h2>Play <em>now.</em></h2>
+            <a class="works-link" href="https://sabnockworks.itch.io/" target="_blank" rel="noopener noreferrer"><span>itch.io profile</span><span class="works-arrow" aria-hidden="true">↗</span></a>
+          </div>
+          <div class="works-pair">
+            <article class="works-release" id="velvet-cruise">
+              <a class="works-art works-road" href="games/velvet-cruise/">
+                <img src="assets/media/velvet-cruise-surfside.png" width="1280" height="720" loading="lazy" decoding="async" alt="Velvet Cruise, a red convertible chasing the sun along the coast">
+              </a>
+              <p class="works-label">Released<span class="works-genre">Arcade racing</span></p>
+              <h3><a href="games/velvet-cruise/">Velvet Cruise</a></h3>
+              <p class="works-copy">Stay on the coast or turn inland at the fork. Five finish lines lie ahead.</p>
+              <div class="works-actions">
+                <a class="button button-primary" href="https://sabnockworks.itch.io/velvet-cruise" target="_blank" rel="noopener noreferrer" aria-label="Buy on itch.io – Velvet Cruise">Buy on itch.io <span class="works-arrow" aria-hidden="true">↗</span></a>
+                <a class="works-link" href="games/more-projects/velvet-cruise/" aria-label="Play demo of Velvet Cruise in your browser"><span>Play demo</span><span class="works-arrow" aria-hidden="true">→</span></a>
+              </div>
+            </article>
 
-          <article class="work-card work-card-wizards">
-            <div class="work-number">02</div>
-            <div class="work-copy">
-              <p class="work-kind">Tactical fantasy strategy in 8-bit spirit</p>
-              <h3><a class="work-title-link" href="games/war-of-the-wizards/">War of the Wizards</a></h3>
-              <p>A turn-based wizard duel inspired by Julian Gollop's Chaos. Summon creatures, cast from 93 spells and bluff with illusions. Battle the AI or share one screen with friends: the last wizard standing wins.</p>
-              <a href="games/war-of-the-wizards/">Enter the Arena <span aria-hidden="true">&#8594;</span></a>
-            </div>
-            <a class="work-image-wrap" id="wizards" href="games/war-of-the-wizards/">
-              <img class="work-image" src="assets/media/wizards-poster.webp" alt="War of the Wizards game information">
-              <img class="sprite sprite-red" src="assets/media/red-dragon.webp" alt="">
-              <img class="sprite sprite-hydra" src="assets/media/hydra.webp" alt="">
-              <span class="image-label">From the workshop archive</span>
-            </a>
-          </article>
+            <article class="works-release" id="wizards">
+              <a class="works-art works-wizards" href="games/war-of-the-wizards/">
+                <img src="assets/media/wizards-poster.webp" width="1200" height="655" loading="lazy" decoding="async" alt="War of the Wizards, a wizard faces a dragon in the arena">
+              </a>
+              <p class="works-label">Released<span class="works-genre">Turn-based tactics</span></p>
+              <h3><a href="games/war-of-the-wizards/">War of the Wizards</a></h3>
+              <p class="works-copy">Your rival just summoned a dragon. Will you fight it or call their bluff?</p>
+              <div class="works-actions">
+                <a class="button button-primary" href="https://sabnockworks.itch.io/war-of-the-wizards" target="_blank" rel="noopener noreferrer" aria-label="Buy on itch.io – War of the Wizards">Buy on itch.io <span class="works-arrow" aria-hidden="true">↗</span></a>
+                <a class="works-link" href="games/war-of-the-wizards/demo/" aria-label="Play demo of War of the Wizards in your browser"><span>Play demo</span><span class="works-arrow" aria-hidden="true">→</span></a>
+              </div>
+            </article>
+          </div>
+          <div class="works-pair works-sampler">
+            <article class="works-compact" id="emerald-hollows">
+              <a class="works-art works-mine" href="games/emerald-hollows/">
+                <img src="assets/media/emerald-hollows-title.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Lathmar: Emerald Hollows, a lantern at the mine entrance">
+              </a>
+              <div class="works-info">
+                <p class="works-label">Free to play</p>
+                <h3><a href="games/emerald-hollows/"><span class="works-series">Lathmar:</span> Emerald Hollows</a></h3>
+                <p class="works-copy">Dig through 100 caves.</p>
+                <a class="works-link" href="games/more-projects/emerald-hollows/" aria-label="Play free – Lathmar: Emerald Hollows"><span>Play free</span><span class="works-arrow" aria-hidden="true">→</span></a>
+              </div>
+            </article>
 
-          <article class="work-card work-card-africa">
-            <div class="work-number">03</div>
-            <div class="work-copy">
-              <p class="work-kind">Historical expedition strategy</p>
-              <h3><a class="work-title-link" href="games/routes-of-africa/">Routes of Africa</a></h3>
-              <p>Plan a scientific expedition through nineteenth-century North and Central Africa. Follow routes, negotiate, listen, document, and return with records that can be tested. The world is not unknown; it is only missing from one map.</p>
-              <a href="games/routes-of-africa/">Explore the Expedition <span aria-hidden="true">&#8594;</span></a>
-            </div>
-            <a class="work-image-wrap" id="africa" href="games/routes-of-africa/">
-              <img class="work-image" src="assets/media/routes-of-africa-title.webp" alt="Routes of Africa game information">
-              <span class="image-label">In development / Teaser available</span>
-            </a>
-          </article>
-          <article class="work-card work-card-arcade">
-            <div class="work-number">04</div>
-            <div class="work-copy">
-              <p class="work-kind">Pixel-art arcade driving</p>
-              <h3><a class="work-title-link" href="games/velvet-cruise/">Velvet Cruise</a></h3>
-              <p>Chase the sunset down the coast, then turn inland at the next fork. Drive through fifteen branching stages, from Palm Cove to snowy passes and Neon City. Each run takes you through five stages to one of five finish lines.</p>
-              <p class="work-availability">Full game available for Windows and Mac</p>
-              <a href="games/velvet-cruise/">Discover Velvet Cruise <span aria-hidden="true">&#8594;</span></a>
-            </div>
-            <a class="work-image-wrap" id="velvet-cruise" href="games/velvet-cruise/">
-              <img class="work-image" src="assets/media/velvet-cruise-title.png" width="1280" height="720" loading="lazy" decoding="async" alt="Velvet Cruise title screen with a coastal highway and convertible">
-              <span class="image-label">Discover the game / Free browser demo</span>
-            </a>
-          </article>
+            <article class="works-compact" id="international-kumite">
+              <div class="works-art works-fight">
+                <img src="assets/media/international-kumite.png" width="1280" height="720" loading="lazy" decoding="async" alt="International Kumite, a three-way fight at sunset in Japan">
+              </div>
+              <div class="works-info">
+                <p class="works-label">Public beta</p>
+                <h3>International<br> Kumite</h3>
+                <p class="works-copy">Fight two rivals at once.</p>
+                <a class="works-link" href="https://sabnockworks.itch.io/international-kumite" aria-label="Play beta – International Kumite on itch.io" target="_blank" rel="noopener noreferrer"><span>Play beta</span><span class="works-arrow" aria-hidden="true">↗</span></a>
+              </div>
+            </article>
+          </div>
+        </section>
 
-          <article class="work-card work-card-arcade">
-            <div class="work-number">05</div>
-            <div class="work-copy">
-              <p class="work-kind">Cave action and puzzle adventure</p>
-              <h3><a class="work-title-link" href="games/emerald-hollows/">Lathmar: Emerald Hollows</a></h3>
-              <p>Collect crystals, shift rocks and find a way through 100 caves in the world of Lathmar. Watch what you dig: falling boulders and creatures can turn a promising route into a trap. Play with a keyboard or touch controls, in English or German.</p>
-              <p class="work-availability">Free to play while in development.</p>
-              <a href="games/emerald-hollows/">Explore Emerald Hollows <span aria-hidden="true">&#8594;</span></a>
+        <section class="works-workshop" aria-label="In development">
+          <div class="works-label works-divider">In development</div>
+          <h2>In the <em>workshop.</em></h2>
+          <article class="works-feature" id="lathmar">
+            <div class="works-illustration"><img src="assets/media/lathmar.webp" width="1600" height="752" loading="lazy" decoding="async" alt="A hooded figure looms over the city of Lathmar"></div>
+            <div class="works-feature-copy">
+              <p class="works-label">Closed alpha<span class="works-genre">Dungeon RPG</span></p>
+              <h3><a href="https://lathmar.de/" target="_blank" rel="noopener noreferrer"><span class="works-series">Lathmar:</span> The Fallen Depths</a></h3>
+              <p class="works-copy">Recruit a party, light your lantern and descend beneath the city.</p>
+              <a class="works-link" href="https://lathmar.de/" target="_blank" rel="noopener noreferrer"><span>Explore Lathmar</span><span aria-hidden="true" class="works-arrow">↗</span></a>
             </div>
-            <a class="work-image-wrap" id="emerald-hollows" href="games/emerald-hollows/">
-              <img class="work-image" src="assets/media/emerald-hollows-title.webp" loading="lazy" decoding="async" alt="Lathmar: Emerald Hollows cave puzzle game title screen">
-              <span class="image-label">Discover the game / English and German</span>
-            </a>
           </article>
+          <div class="works-projects">
+            <details id="coming-of-man">
+              <summary>
+                <svg class="works-sketch" aria-hidden="true" viewBox="0 0 40 40">
+                  <path d="M3 25q17 4 34-2l-5 8H10l-7-6Zm16 1V4l8 2-8 2M16 11 6 22h10zm6-2q8 6 10 12l-10 2zM3 35q4-3 8 0t8 0q4-3 8 0t9 0M11 28l2 3m5-3 1 3m6-4-1 4"/>
+                </svg>
+                <span class="works-name">Lathmar: The Coming of Man <span class="works-sub">Tides of Destiny</span></span>
+                <span class="works-label">Island strategy</span>
+              </summary>
+              <p class="works-copy">Lead a campaign across the islands. Keep the villages you capture supplied with food to win their loyalty.</p>
+            </details>
+            <details id="dwarflings">
+              <summary>
+                <svg class="works-sketch" aria-hidden="true" viewBox="0 0 40 40">
+                  <path d="M4 13h32v3H4zm2 3 4 12h20l4-12M10 19l2 6m5-6 1 6m6-6-1 6m7-6-2 6M3 36h34M7 13l4-6 5 1 4-5 5 6 4-2 4 6M16 8l2 5m7-4-3 4"/><circle cx="13" cy="32" r="3.3"/><circle cx="27" cy="32" r="3.3"/>
+                </svg>
+                <span class="works-name">Lathmar: Dwarflings <span class="works-working">(working title)</span></span>
+                <span class="works-label">Rescue puzzles</span>
+              </summary>
+              <p class="works-copy">Six miners keep walking after a cave-in. Dig a safe passage to the next shaft before they reach the edge.</p>
+            </details>
+            <details id="deiform">
+              <summary>
+                <svg class="works-sketch" aria-hidden="true" viewBox="0 0 40 40">
+                  <circle cx="20" cy="14" r="6"/><path d="M20 2v3M9 4l4 4m14 0 4-4M7 14h3m20 0h3m-6 6 3 3m-20 0 3-3M3 26l7 3 9-2 9 2c1 1 0 3-2 3h-8m10-3 7-5c2-1 4 1 2 3l-11 9H13L4 33M15 14q5-4 10 0-5 5-10 0Z"/>
+                </svg>
+                <span class="works-name">DEIFORM</span>
+                <span class="works-label">God game</span>
+              </summary>
+              <p class="works-copy">Shape the land beneath the Clayborn and call scattered settlers to their leader’s banner.</p>
+            </details>
+            <details id="alien-survivors">
+              <summary>
+                <svg class="works-sketch" aria-hidden="true" viewBox="0 0 40 40">
+                  <path d="M20 3 14 17 4 29l12-3 4 4 4-4 12 3-10-12-6-14ZM16 26l2-8 2-4 2 4 2 8M9 23v-6m22 6v-6M16 31l-1 3m5-1v5m4-7 1 3M5 8h5M7.5 5.5v5M29 12h7M32.5 8.5v7"/>
+                </svg>
+                <span class="works-name">Alien Survivors</span>
+                <span class="works-label">Space survival</span>
+              </summary>
+              <p class="works-copy">Shoot a captured fighter loose from its alien tow ship. On your next pass, it could be flying at your side.</p>
+            </details>
+          </div>
+        </section>
 
-        </div>
+        <section class="works-plans" id="africa" aria-label="In planning">
+          <div>
+            <p class="works-label">In planning</p>
+            <h2>Routes of Africa</h2>
+            <p class="works-copy">Lead a 19th-century expedition from Tunis into the Sahara. How far can you travel with the water you carry?</p>
+            <a class="works-link" href="games/routes-of-africa/"><span>Watch teaser</span><span aria-hidden="true" class="works-arrow">→</span></a>
+          </div>
+          <svg class="works-rose" viewBox="0 0 200 200" fill="none" stroke="currentColor" aria-hidden="true">
+            <defs>
+              <g id="works-needle"><path d="m100 100-10-10 10-69 10 69z"/><path d="M100 21v79L90 90z" fill="currentColor"/></g>
+              <g id="works-star"><path d="m100 100-8-8 8-46 8 46z"/><path d="M100 46v54l8-8z" fill="currentColor"/></g>
+            </defs>
+            <g stroke-width=".7" opacity=".8"><circle cx="100" cy="100" r="68"/><circle cx="100" cy="100" r="73"/><circle cx="100" cy="100" r="78"/>
+              <circle cx="100" cy="100" r="75.5" stroke-dasharray=".8 3.15" stroke-width="4"/><circle cx="100" cy="100" r="50"/><circle cx="100" cy="100" r="44" stroke-dasharray="1 3"/>
+              <path d="m31 31 138 138m0-138L31 169M8 100h184M100 17v172" opacity=".6" stroke-dasharray="3 4"/>
+              <path d="M34 73l132 54M73 34l54 132m39-93L34 127M127 34 73 166"/>
+            </g>
+            <g stroke-width="1" opacity=".92">
+              <use href="#works-star" transform="rotate(45 100 100)"/><use href="#works-star" transform="rotate(135 100 100)"/><use href="#works-star" transform="rotate(225 100 100)"/><use href="#works-star" transform="rotate(315 100 100)"/>
+              <use href="#works-needle"/><use href="#works-needle" transform="rotate(90 100 100)"/><use href="#works-needle" transform="rotate(180 100 100)"/><use href="#works-needle" transform="rotate(270 100 100)"/>
+              <circle cx="100" cy="100" r="10" fill="#22261e"/><circle cx="100" cy="100" r="6"/>
+            </g>
+            <g fill="currentColor" font-family="Georgia,serif" text-anchor="middle" stroke="none" font-size="15"><text x="100" y="15">N</text><text x="100" y="196">S</text><text x="9" y="105">W</text><text x="190" y="105">E</text></g>
+          </svg>
+        </section>
       </section>
 
       <section class="free-shelf" id="tabletop">

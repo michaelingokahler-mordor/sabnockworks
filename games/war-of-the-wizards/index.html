@@ -5,17 +5,17 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; upgrade-insecure-requests; default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://emerald-hollows-api.emerald-hollows.workers.dev">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Play the full War of the Wizards in your browser. Turn-based fantasy tactics inspired by Chaos. Free to play while in development. Feedback appreciated.">
+    <meta name="description" content="War of the Wizards is out on itch.io for Windows and macOS. Try the free browser demo for up to ten rounds per match.">
     <link rel="canonical" href="https://sabnockworks.com/games/war-of-the-wizards/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Sabnock Works">
     <meta property="og:title" content="War of the Wizards | Chaos-inspired Fantasy Tactics">
-    <meta property="og:description" content="Up to eight wizards. 93 spells. Play the full game in your browser, free while in development. Feedback appreciated.">
+    <meta property="og:description" content="War of the Wizards is out on itch.io for Windows and macOS. Try the free browser demo for up to ten rounds per match.">
     <meta property="og:url" content="https://sabnockworks.com/games/war-of-the-wizards/">
     <meta property="og:image" content="https://sabnockworks.com/assets/media/wizards-poster.webp">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="War of the Wizards | Chaos-inspired Fantasy Tactics">
-    <meta name="twitter:description" content="Summon creatures, cast from 93 spells and bluff with illusions. Play the full game in your browser, free while in development.">
+    <meta name="twitter:description" content="War of the Wizards is out on itch.io for Windows and macOS. Try the free browser demo for up to ten rounds per match.">
     <meta name="twitter:image" content="https://sabnockworks.com/assets/media/wizards-poster.webp">
     <title>War of the Wizards | Chaos-inspired Fantasy Tactics</title>
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
@@ -30,10 +30,11 @@
             "@id": "https://sabnockworks.com/games/war-of-the-wizards/#game",
             "name": "War of the Wizards",
             "url": "https://sabnockworks.com/games/war-of-the-wizards/",
-            "description": "A turn-based fantasy tactics game inspired by Julian Gollop's Chaos, with creature summoning, 93 spells and illusion bluffs for two to eight wizards.",
+            "description": "Turn-based wizard duels inspired by Julian Gollop's Chaos. Released on itch.io for Windows and macOS, with a free browser demo.",
             "image": "https://sabnockworks.com/assets/media/wizards-poster.webp",
             "genre": ["Turn-based tactics", "Fantasy strategy"],
-            "gamePlatform": ["Web browser", "Windows"],
+            "gamePlatform": ["Web browser", "Windows", "macOS"],
+            "potentialAction": { "@type": "PlayAction", "name": "Play the Demo", "target": "https://sabnockworks.com/games/war-of-the-wizards/demo/" },
             "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 2, "maxValue": 8 },
             "publisher": { "@id": "https://sabnockworks.com/#organization" },
             "inLanguage": "en"
@@ -72,14 +73,13 @@
           <img class="wizards-poster" src="../../assets/media/wizards-poster.webp" width="1200" height="655" alt="War of the Wizards artwork: a wizard faces a dragon beneath a stormy sky">
         </div>
         <div class="game-masthead-copy">
-          <p class="eyebrow">Turn-based fantasy tactics</p>
+          <p class="eyebrow">Released <span aria-hidden="true">/</span> Turn-based fantasy tactics</p>
           <h1 id="game-title">War of the Wizards</h1>
           <p class="game-deck">One spell can turn the battle.</p>
-          <p class="game-metadata">Full browser game v0.12.14 <span aria-hidden="true">/</span> Sabnock Works</p>
-          <p class="wizards-availability"><strong>Free to play while in development.</strong><br><a href="mailto:Lathmar@t-online.de?subject=War%20of%20the%20Wizards%20feedback">Feedback appreciated.</a></p>
+          <p class="wizards-availability"><strong>Full game for Windows and macOS on itch.io.</strong><br><a href="mailto:Lathmar@t-online.de?subject=War%20of%20the%20Wizards%20feedback">Feedback appreciated.</a></p>
           <div class="wizards-actions">
-            <a class="button button-primary" href="./play/">Play the Game <span aria-hidden="true">&#8594;</span></a>
-            <a href="./demo/">Play Web Demo v0.12.60 <span aria-hidden="true">&#8594;</span></a>
+            <a class="button button-primary" href="https://sabnockworks.itch.io/war-of-the-wizards">Buy on itch.io <span aria-hidden="true">↗</span></a>
+            <a href="./demo/">Play the Demo <span aria-hidden="true">&#8594;</span></a>
             <a href="#gameplay">Watch gameplay <span aria-hidden="true">&#8595;</span></a>
           </div>
         </div>
@@ -90,8 +90,9 @@
           <p class="eyebrow">About the game</p>
           <h2 id="game-overview-title">Magic. Monsters.<br>A dangerous bluff.</h2>
           <p><strong>Chaos: The Battle of Wizards</strong> is Julian Gollop's 1985 ZX Spectrum classic: rival wizards summon creatures and fight to be the last one standing. A summoned monster can be an illusion. Call the bluff with Disbelieve, or risk facing a very real dragon.</p>
-          <p><strong>War of the Wizards</strong> brings that idea to Sabnock Works' own turn-based arena. Command one of up to eight wizards, choose from 93 spells and send your creatures into battle. Play against the AI or share one screen with friends. The optional Law/Chaos balance shifts your casting chances as the fight unfolds.</p>
-          <p>Play the <strong>full game in your browser</strong>, free while it is in development. A desktop mouse and keyboard are recommended. You can also download the separate Windows demo, which gives you <strong>ten complete rounds per match</strong>.</p>
+          <p><strong>War of the Wizards</strong> brings that idea to Sabnock Works' own turn-based arena. Command one of up to eight wizards, choose your spells and send your creatures into battle. Play against the AI or share one screen with friends. The optional Law/Chaos balance shifts your casting chances as the fight unfolds.</p>
+          <p>The browser and Windows demos let you play up to <strong>ten complete rounds per match</strong>. The Windows and macOS editions on itch.io have no round limit.</p>
+          <p>You can also <a href="./play/">play the earlier full browser edition</a> for free. We recommend a mouse and keyboard.</p>
           <a class="button button-primary" href="https://buymeacoffee.com/sabnockworks/e/585599" target="_blank" rel="noopener noreferrer">Try the Windows demo <span aria-hidden="true">&#8594;</span></a>
         </div>
         <aside class="wizards-community" aria-labelledby="community-title">

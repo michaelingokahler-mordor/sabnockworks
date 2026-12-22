@@ -12,18 +12,17 @@ Publisher: Sabnock Works, Germany
 
 ## Games
 
-- [Sabnock Works](https://sabnockworks.com/): Studio overview featuring Lathmar: The Fallen Depths, War of the Wizards, Routes of Africa, Velvet Cruise and Lathmar: Emerald Hollows.
-- [Lathmar: The Fallen Depths](https://lathmar.de/): A dark fantasy dungeon crawler inspired by classic 1990s roleplaying games.
-- [War of the Wizards](https://sabnockworks.com/games/war-of-the-wizards/): Turn-based fantasy tactics inspired by Julian Gollop's Chaos, with 93 spells, creature summoning and illusion bluffs. Play the full browser version free while in development; feedback appreciated. A separate Windows demo and gameplay videos are also available.
-- [Play War of the Wizards](https://sabnockworks.com/games/war-of-the-wizards/play/): Full browser game, free while in development, for two to eight wizards against AI or in local shared-screen play.
-- [War of the Wizards Web Demo v0.12.58](https://sabnockworks.com/games/war-of-the-wizards/demo/): Browser demo with up to 10 complete rounds per match.
-- [Routes of Africa](https://sabnockworks.com/games/routes-of-africa/): A historical expedition strategy game about exploration, route planning, documentation, and resource management in 19th-century North and Central Africa.
-- [Velvet Cruise](https://sabnockworks.com/games/velvet-cruise/): Game information, screenshots and controls. Full version for Windows and Mac available on itch.io, with fifteen stages and five finish lines. Play the free browser demo to Ending E.
-- [Play the Velvet Cruise Demo](https://sabnockworks.com/games/more-projects/velvet-cruise/): Five coastal stages ending at Twilight Bay (Ending E). Keyboard and touch controls, local records, and an age/content notice before play.
-
-- [Lathmar: Emerald Hollows](https://sabnockworks.com/games/emerald-hollows/): Game information, controls and a Play the Game link for the cave action-puzzle game. 100 handcrafted caves across ten chapters (version 0.16), keyboard and touch controls, and English and German text. Free to play while in development.
-- [Play Lathmar: Emerald Hollows](https://sabnockworks.com/games/more-projects/emerald-hollows/): Playable browser edition v0.16 with 100 caves across ten chapters.
-- [More Projects archive](https://sabnockworks.com/games/more-projects/): The earlier combined game page, retained with its section links for existing external posts. Current homepage navigation uses the individual game information pages above.
+- [The works](https://sabnockworks.com/#works) lists playable games, projects in development and future plans. See also [Sabnock Works on itch.io](https://sabnockworks.itch.io/).
+- [Velvet Cruise](https://sabnockworks.com/games/velvet-cruise/) is a retro arcade racer with fifteen stages and five finish lines. The Windows and macOS editions are [released on itch.io](https://sabnockworks.itch.io/velvet-cruise).
+- [Velvet Cruise browser demo](https://sabnockworks.com/games/more-projects/velvet-cruise/) offers five coastal stages ending at Twilight Bay (Ending E), keyboard and touch controls, local records and a content notice before play.
+- [War of the Wizards](https://sabnockworks.com/games/war-of-the-wizards/) is a turn-based fantasy tactics game inspired by Julian Gollop's Chaos. The Windows and macOS editions are [released on itch.io](https://sabnockworks.itch.io/war-of-the-wizards).
+- [War of the Wizards browser demo](https://sabnockworks.com/games/war-of-the-wizards/demo/) allows up to ten complete rounds per match. The [earlier full browser edition](https://sabnockworks.com/games/war-of-the-wizards/play/) remains playable for free without a round limit.
+- [Lathmar: Emerald Hollows](https://sabnockworks.com/games/emerald-hollows/) is a free cave puzzle game with 100 caves across ten chapters. [Play in the browser](https://sabnockworks.com/games/more-projects/emerald-hollows/) in English or German using a keyboard or touch controls.
+- [International Kumite](https://sabnockworks.itch.io/international-kumite) is an arcade fighting game with a public browser beta on itch.io.
+- [Lathmar: The Fallen Depths](https://lathmar.de/) is a dark fantasy dungeon RPG in closed alpha.
+- [Lathmar: The Coming of Man – Tides of Destiny](https://sabnockworks.com/#coming-of-man), [Lathmar: Dwarflings](https://sabnockworks.com/#dwarflings) (working title), [DEIFORM](https://sabnockworks.com/#deiform) and [Alien Survivors](https://sabnockworks.com/#alien-survivors) are in development.
+- [Routes of Africa](https://sabnockworks.com/games/routes-of-africa/) is a historical expedition strategy game in planning. A concept teaser is available.
+- [More Projects archive](https://sabnockworks.com/games/more-projects/) retains the earlier combined page for Velvet Cruise and Emerald Hollows.
 
 ## Tabletop Roleplaying Material
 
