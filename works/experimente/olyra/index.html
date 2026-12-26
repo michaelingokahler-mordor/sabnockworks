@@ -1,0 +1,3779 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141210" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Olyra</title>
+  <link rel="canonical" href="https://sabnockworks.com/works/experimente/olyra/">
+  <link rel="icon" href="/favicon.svg">
+  <meta name="description" content="Olyra – Sortiere die farbigen Elixiere durch Antippen der Flakons. Ein Alchemie-Puzzle für unterwegs.">
+  <style>
+    :root {
+      --bg-base: #12100e;
+      --bg-oak: #1b1714;
+      --bg-card: #171411;
+      --surface: #231e19;
+      --surface-elevated: #2c251f;
+      --border-subtle: rgba(212, 175, 110, 0.16);
+      --border-strong: rgba(212, 175, 110, 0.34);
+      --gold: #d8a956;
+      --gold-soft: rgba(216, 169, 86, 0.2);
+      --gold-glow: rgba(235, 188, 98, 0.55);
+      --text-primary: #f2e8d5;
+      --text-muted: #a69882;
+      --danger: #d45b52;
+      --flask-w: 62px;
+      --flask-h: 162px;
+      --flask-lip-h: 14px;
+      --flask-gap-x: 12px;
+      --flask-gap-y: 26px;
+      --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 85% 55% at 50% 18%, rgba(216, 154, 72, 0.11), transparent 68%),
+        radial-gradient(ellipse 65% 40% at 50% 95%, rgba(120, 74, 34, 0.14), transparent 70%),
+        linear-gradient(180deg, #161310 0%, #120f0d 55%, #0e0c0a 100%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      touch-action: manipulation;
+    }
+
+    /* Subtle tabletop grain overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255, 224, 178, 0.25) 0px, rgba(255, 224, 178, 0.25) 1px, transparent 1px, transparent 4px);
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      padding-left: max(10px, env(safe-area-inset-left));
+      padding-right: max(10px, env(safe-area-inset-right));
+    }
+
+    @media (min-width: 540px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .app-shell {
+        height: min(94dvh, 880px);
+        max-height: min(94dvh, 880px);
+        border-radius: 28px;
+        border: 1px solid var(--border-subtle);
+        background:
+          radial-gradient(ellipse 80% 50% at 50% 15%, rgba(216, 154, 72, 0.12), transparent 70%),
+          linear-gradient(180deg, rgba(27, 23, 20, 0.96) 0%, rgba(18, 15, 13, 0.98) 100%);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 226, 175, 0.08);
+        padding: 14px 16px 16px;
+      }
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      padding: 4px 2px 10px;
+      border-bottom: 1px solid rgba(212, 175, 110, 0.12);
+    }
+
+    .level-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #2d251e 0%, #211b16 100%);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 232, 190, 0.12);
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .level-btn:active {
+      transform: scale(0.95);
+    }
+
+    .level-btn svg {
+      width: 14px;
+      height: 14px;
+      color: var(--gold);
+    }
+
+    .stats-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.12;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .moves-main {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .moves-best {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #27211b 0%, #1d1814 100%);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .icon-btn.active {
+      color: var(--gold);
+      border-color: var(--border-strong);
+      background: linear-gradient(180deg, #34291d 0%, #241d15 100%);
+      box-shadow: 0 0 12px rgba(216, 169, 86, 0.16);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    /* STAGE */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 2px 10px;
+      overflow: hidden;
+    }
+
+    .brand-watermark {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-display);
+      font-size: 0.66rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(216, 169, 86, 0.22);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .mode-banner {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(34, 28, 22, 0.86);
+      border: 1px solid rgba(216, 169, 86, 0.28);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e6cfa0;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .mode-banner.boss {
+      border-color: rgba(218, 98, 88, 0.55);
+      background: rgba(54, 24, 21, 0.88);
+      color: #f8cbc6;
+    }
+
+    .mode-banner.special {
+      border-color: rgba(126, 188, 224, 0.48);
+      background: rgba(20, 34, 46, 0.88);
+      color: #cae8fa;
+    }
+
+    .mode-diff {
+      letter-spacing: 1px;
+      color: var(--gold);
+      font-size: 0.6rem;
+    }
+
+    .mode-banner.boss .mode-diff {
+      color: #ef8378;
+    }
+
+    .flask-grid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--flask-gap-y);
+      width: 100%;
+      padding-top: 22px;
+      padding-bottom: 6px;
+    }
+
+    .flask-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: var(--flask-gap-x);
+      width: 100%;
+    }
+
+    /* FLASK HITBOX & CONTAINER */
+    .flask-slot {
+      position: relative;
+      width: var(--flask-w);
+      height: calc(var(--flask-h) + 18px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0 3px;
+      box-sizing: content-box;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .flask-slot::before {
+      /* Generous invisible tap target expansion */
+      content: "";
+      position: absolute;
+      inset: -6px -4px -8px -4px;
+    }
+
+    /* Subtle wooden shelf line under each row */
+    .flask-row-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .shelf-ledge {
+      width: min(94%, 440px);
+      height: 8px;
+      margin-top: 2px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #342920 0%, #1d1712 75%, #110d0a 100%);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(216, 169, 86, 0.16);
+      pointer-events: none;
+    }
+
+    .flask {
+      position: relative;
+      width: var(--flask-w);
+      height: var(--flask-h);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease, opacity 0.15s ease;
+      transform-origin: center bottom;
+      will-change: transform;
+    }
+
+    .flask.selected {
+      transform: translateY(-20px) scale(1.03);
+      filter: drop-shadow(0 0 14px rgba(235, 190, 102, 0.52));
+      z-index: 10;
+    }
+
+    .flask.hint-source {
+      animation: hintPulseSource 1.1s ease-in-out infinite;
+    }
+
+    .flask.hint-target {
+      animation: hintPulseTarget 1.1s ease-in-out infinite;
+    }
+
+    .flask.invalid-shake {
+      animation: shakeX 0.34s ease-in-out;
+    }
+
+    .flask.sealed {
+      filter: drop-shadow(0 0 10px rgba(235, 188, 98, 0.38));
+    }
+
+    .flask.locked-flask {
+      filter: saturate(0.72) brightness(0.82);
+    }
+
+    .flask.locked-flask .flask-lip {
+      border-color: rgba(190, 148, 88, 0.45);
+    }
+
+    .flask.locked-flask .flask-body {
+      border-color: rgba(180, 136, 78, 0.4);
+    }
+
+    .flask.unlock-pop {
+      animation: unlockPop 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes unlockPop {
+      0% { transform: scale(0.92); filter: brightness(1.4) drop-shadow(0 0 22px rgba(242, 193, 90, 0.9)); }
+      55% { transform: scale(1.08) translateY(-8px); filter: brightness(1.2) drop-shadow(0 0 16px rgba(242, 193, 90, 0.65)); }
+      100% { transform: scale(1); filter: none; }
+    }
+
+    .flask.hidden-during-pour {
+      opacity: 0;
+    }
+
+    /* WAX SEAL & LOCK STRAP */
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lock-strap {
+      position: absolute;
+      left: 2%;
+      right: 2%;
+      top: 46%;
+      height: 10px;
+      background: linear-gradient(180deg, #6e5232 0%, #3d2b18 55%, #23180c 100%);
+      border-top: 1px solid rgba(235, 198, 128, 0.45);
+      border-bottom: 1px solid rgba(12, 8, 4, 0.8);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+      transform: translateY(-50%);
+    }
+
+    .lock-strap.top-band {
+      top: 16px;
+      height: 8px;
+      left: 8%;
+      right: 8%;
+      border-radius: 3px;
+    }
+
+    .wax-seal {
+      position: relative;
+      z-index: 2;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 35% 30%, #e06154 0%, #9b2620 62%, #59120e 100%);
+      border: 2px solid rgba(255, 210, 148, 0.55);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.65),
+        inset 0 2px 4px rgba(255, 190, 160, 0.35),
+        inset 0 -3px 6px rgba(45, 5, 5, 0.65);
+    }
+
+    .wax-seal-gem {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 245, 224, 0.72);
+      box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.35);
+    }
+
+    .wax-seal-gem svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .lock-badge-mini {
+      position: absolute;
+      bottom: -8px;
+      right: -6px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #1d1610;
+      border: 1px solid rgba(235, 190, 102, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f0c46c;
+    }
+
+    .lock-badge-mini svg {
+      width: 9px;
+      height: 9px;
+    }
+
+    /* FILTER RUNE MARKER */
+    .filter-collar {
+      position: absolute;
+      top: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 112%;
+      height: 7px;
+      border-radius: 999px;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0.92;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .filter-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.62;
+    }
+
+    .filter-watermark-ring {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed rgba(255, 255, 255, 0.65);
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .filter-watermark-ring svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .filter-tag {
+      position: absolute;
+      bottom: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: #171310;
+      border: 1px solid currentColor;
+      white-space: nowrap;
+      z-index: 7;
+      pointer-events: none;
+    }
+
+    /* CAPACITY GRADUATION TICKS */
+    .cap-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      display: flex;
+      flex-direction: column-reverse;
+    }
+
+    .cap-tick {
+      width: 100%;
+      border-top: 1px dashed rgba(242, 230, 208, 0.14);
+      box-sizing: border-box;
+    }
+
+    .cap-tick:last-child {
+      border-top-color: transparent;
+    }
+
+    .mini-cap-label {
+      position: absolute;
+      bottom: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0px 5px;
+      border-radius: 999px;
+      font-size: 0.56rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #1a1511;
+      border: 1px solid rgba(212, 175, 110, 0.28);
+      pointer-events: none;
+      z-index: 7;
+      white-space: nowrap;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      45% { transform: translateX(6px); }
+      70% { transform: translateX(-4px); }
+      88% { transform: translateX(3px); }
+    }
+
+    @keyframes hintPulseSource {
+      0%, 100% { transform: translateY(-4px); filter: drop-shadow(0 0 8px rgba(235, 190, 102, 0.5)); }
+      50% { transform: translateY(-14px); filter: drop-shadow(0 0 18px rgba(235, 190, 102, 0.92)); }
+    }
+
+    @keyframes hintPulseTarget {
+      0%, 100% { transform: scale(1.01); filter: drop-shadow(0 0 8px rgba(120, 220, 180, 0.45)); }
+      50% { transform: scale(1.06); filter: drop-shadow(0 0 18px rgba(120, 220, 180, 0.9)); }
+    }
+
+    /* CORK STOPPER */
+    .cork {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      width: 60%;
+      height: 20px;
+      transform: translateX(-50%) translateY(-28px);
+      opacity: 0;
+      pointer-events: none;
+      border-radius: 5px 5px 3px 3px;
+      background:
+        radial-gradient(circle at 28% 35%, rgba(60, 32, 16, 0.4) 1px, transparent 1.5px),
+        radial-gradient(circle at 68% 60%, rgba(60, 32, 16, 0.35) 1px, transparent 1.5px),
+        radial-gradient(circle at 46% 75%, rgba(60, 32, 16, 0.3) 1.2px, transparent 1.8px),
+        linear-gradient(90deg, #6b4326 0%, #a67247 38%, #8f5c35 72%, #59351c 100%);
+      border: 1px solid rgba(40, 22, 10, 0.65);
+      box-shadow: inset 0 2px 3px rgba(255, 224, 178, 0.25), 0 3px 6px rgba(0, 0, 0, 0.45);
+      z-index: 6;
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+
+    .flask.sealed .cork {
+      transform: translateX(-50%) translateY(4px);
+      opacity: 1;
+    }
+
+    /* GLASS LIP */
+    .flask-lip {
+      position: relative;
+      width: 108%;
+      height: var(--flask-lip-h);
+      border-radius: 999px;
+      background: linear-gradient(90deg,
+        rgba(255, 248, 232, 0.26) 0%,
+        rgba(255, 248, 232, 0.08) 28%,
+        rgba(255, 248, 232, 0.04) 68%,
+        rgba(255, 248, 232, 0.22) 100%);
+      border: 1.5px solid rgba(242, 230, 208, 0.42);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 250, 240, 0.24),
+        0 2px 5px rgba(0, 0, 0, 0.35);
+      z-index: 5;
+      flex-shrink: 0;
+    }
+
+    .flask.selected .flask-lip {
+      border-color: rgba(235, 190, 102, 0.78);
+    }
+
+    .flask.sealed .flask-lip {
+      border-color: rgba(235, 190, 102, 0.65);
+    }
+
+    /* GLASS BODY */
+    .flask-body {
+      position: relative;
+      width: 90%;
+      flex: 1;
+      margin-top: -3px;
+      border-left: 1.8px solid rgba(240, 228, 205, 0.36);
+      border-right: 1.8px solid rgba(240, 228, 205, 0.32);
+      border-bottom: 2.2px solid rgba(240, 228, 205, 0.42);
+      border-radius: 4px 4px 32px 32px;
+      overflow: hidden;
+      background: linear-gradient(90deg,
+        rgba(255, 248, 234, 0.09) 0%,
+        rgba(255, 248, 234, 0.02) 22%,
+        rgba(12, 10, 8, 0.18) 55%,
+        rgba(255, 248, 234, 0.05) 100%);
+      box-shadow:
+        inset 0 -8px 14px rgba(0, 0, 0, 0.3),
+        0 6px 14px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column-reverse;
+      z-index: 3;
+    }
+
+    .flask.selected .flask-body {
+      border-color: rgba(235, 190, 102, 0.68);
+    }
+
+    .flask.sealed .flask-body {
+      border-color: rgba(235, 190, 102, 0.55);
+      box-shadow:
+        inset 0 0 18px rgba(235, 190, 102, 0.2),
+        0 0 16px rgba(235, 188, 98, 0.25);
+    }
+
+    /* Glass specular reflections */
+    .flask-shine {
+      position: absolute;
+      top: 6px;
+      bottom: 14px;
+      left: 11%;
+      width: 14%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 250, 240, 0.36) 0%, rgba(255, 250, 240, 0.12) 45%, rgba(255, 250, 240, 0.04) 100%);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .flask-shine-right {
+      position: absolute;
+      top: 12px;
+      bottom: 18px;
+      right: 10%;
+      width: 5%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 250, 240, 0.18) 0%, rgba(255, 250, 240, 0.04) 100%);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* LIQUID LAYERS */
+    .liquid-layer {
+      position: relative;
+      width: 100%;
+      height: 23.5%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: height 0.24s ease;
+    }
+
+    .liquid-layer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, transparent 28%, transparent 74%, rgba(0, 0, 0, 0.2) 100%);
+      pointer-events: none;
+    }
+
+    .liquid-layer.top-layer::before {
+      /* Glossy surface meniscus */
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: 0;
+      right: 0;
+      height: 6px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.08));
+      opacity: 0.72;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .liquid-symbol {
+      position: relative;
+      z-index: 2;
+      width: 52%;
+      height: 52%;
+      max-width: 24px;
+      max-height: 24px;
+      opacity: 0.85;
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+      pointer-events: none;
+    }
+
+    body.no-symbols .liquid-symbol {
+      display: none;
+    }
+
+    /* MYSTERY / FOGGED LAYERS */
+    .liquid-layer.mystery-layer {
+      background:
+        repeating-linear-gradient(135deg, rgba(255, 224, 170, 0.06) 0px, rgba(255, 224, 170, 0.06) 4px, transparent 4px, transparent 9px),
+        linear-gradient(180deg, #3c3442 0%, #26202b 52%, #18141c 100%) !important;
+    }
+
+    .liquid-layer.mystery-layer .liquid-symbol {
+      display: none !important;
+    }
+
+    .mystery-glyph {
+      position: relative;
+      z-index: 3;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: rgba(235, 212, 170, 0.72);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    .liquid-layer.just-revealed {
+      animation: revealFlash 0.5s ease-out;
+    }
+
+    @keyframes revealFlash {
+      0% { filter: brightness(1.9) saturate(1.4); }
+      100% { filter: brightness(1) saturate(1); }
+    }
+
+    /* Subtle rising bubbles inside liquids */
+    .bubble {
+      position: absolute;
+      bottom: 4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.48);
+      pointer-events: none;
+      z-index: 3;
+      animation: riseBubble 3.2s ease-in infinite;
+    }
+
+    @keyframes riseBubble {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      20% { opacity: 0.65; }
+      85% { opacity: 0.35; }
+      100% { transform: translateY(-28px) scale(1.1); opacity: 0; }
+    }
+
+    /* STATUS PILL / TOAST */
+    .status-wrap {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: var(--text-primary);
+      background: rgba(36, 30, 24, 0.92);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .status-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .status-pill.warn {
+      border-color: rgba(212, 91, 82, 0.65);
+      color: #f9d0cc;
+      background: rgba(58, 26, 23, 0.92);
+    }
+
+    .status-pill.gold {
+      border-color: rgba(235, 190, 102, 0.72);
+      color: #fae6bd;
+      background: rgba(52, 40, 22, 0.92);
+    }
+
+    /* BOTTOM DOCK */
+    .dock {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.12fr 0.72fr;
+      gap: 8px;
+      padding: 10px 2px 2px;
+      border-top: 1px solid rgba(212, 175, 110, 0.12);
+    }
+
+    .dock-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #2b241d 0%, #1d1813 100%);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 228, 182, 0.1);
+      transition: transform 0.12s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dock-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .dock-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .dock-btn svg {
+      width: 20px;
+      height: 20px;
+      color: var(--gold);
+    }
+
+    .dock-btn.highlight-deadlock {
+      border-color: rgba(235, 190, 102, 0.85);
+      box-shadow: 0 0 16px rgba(235, 190, 102, 0.35), inset 0 1px 0 rgba(255, 232, 190, 0.25);
+      animation: pulseDock 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseDock {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .badge {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(216, 169, 86, 0.2);
+      color: var(--gold);
+      border: 1px solid rgba(216, 169, 86, 0.35);
+      line-height: 1.2;
+    }
+
+    /* POUR ANIMATION OVERLAY */
+    .pour-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
+    }
+
+    .pour-stream {
+      position: fixed;
+      width: 8px;
+      border-radius: 4px;
+      transform-origin: top center;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.22);
+      z-index: 48;
+      opacity: 0;
+    }
+
+    /* PARTICLE CANVAS */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 5, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #251f1a 0%, #171310 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 228, 180, 0.14);
+      transform: translateY(12px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* VICTORY MODAL */
+    .victory-stars {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 6px 0 14px;
+    }
+
+    .star-icon {
+      width: 38px;
+      height: 38px;
+      color: rgba(216, 169, 86, 0.22);
+      transition: transform 0.3s ease, color 0.3s ease;
+    }
+
+    .star-icon.earned {
+      color: #f2c15a;
+      filter: drop-shadow(0 0 10px rgba(242, 193, 90, 0.55));
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .v-stat {
+      background: rgba(15, 12, 10, 0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .v-stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .v-stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 224, 150, 0.55);
+      background: linear-gradient(180deg, #dfb15b 0%, #b5832e 100%);
+      color: #19130c;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(181, 131, 46, 0.35);
+      transition: transform 0.12s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* LEVEL GRID */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      overflow-y: auto;
+      padding: 2px 2px 8px;
+      max-height: 52dvh;
+    }
+
+    .lvl-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: #1e1915;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      position: relative;
+    }
+
+    .lvl-cell.current {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, #3a2d1d 0%, #241c12 100%);
+      color: #fbe4b2;
+    }
+
+    .lvl-cell.completed {
+      border-color: rgba(45, 154, 102, 0.55);
+      background: linear-gradient(180deg, #1d2d25 0%, #15211b 100%);
+    }
+
+    .lvl-cell.locked {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .lvl-sub {
+      font-size: 0.6rem;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    .lvl-mode-tag {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      font-size: 0.56rem;
+      line-height: 1;
+      opacity: 0.85;
+      color: #e6c684;
+    }
+
+    .lvl-mode-tag.boss {
+      color: #ef8378;
+    }
+
+    .lvl-cell .lvl-mode-name {
+      font-size: 0.48rem;
+      color: var(--text-muted);
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .reset-link {
+      margin-top: 10px;
+      padding: 8px;
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: underline;
+      align-self: center;
+    }
+
+    /* COMPACT MOBILE TOP BAR */
+    @media (max-width: 420px) {
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+      .icon-btn svg {
+        width: 17px;
+        height: 17px;
+      }
+      .level-btn {
+        padding: 6px 10px;
+        font-size: 0.84rem;
+      }
+      .moves-main {
+        font-size: 0.84rem;
+      }
+    }
+
+    /* LANGUAGE TOGGLE PILL */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(24, 19, 15, 0.88);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      gap: 2px;
+    }
+
+    .lang-opt {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .lang-opt.active {
+      background: linear-gradient(180deg, #dfb15b 0%, #b5832e 100%);
+      color: #19130c;
+      box-shadow: 0 2px 8px rgba(181, 131, 46, 0.35);
+    }
+
+    .lang-opt:not(.active):hover {
+      color: var(--text-primary);
+    }
+
+    .modal-lang-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    /* START SCREEN */
+    .start-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(20px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom));
+      background:
+        radial-gradient(ellipse 90% 55% at 50% 34%, rgba(216, 154, 72, 0.18), transparent 68%),
+        radial-gradient(ellipse 65% 40% at 50% 92%, rgba(120, 74, 34, 0.18), transparent 70%),
+        linear-gradient(180deg, #171310 0%, #120f0d 58%, #0d0b09 100%);
+      border-radius: inherit;
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+
+    .start-screen.hidden {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .start-top-row {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .start-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: -12px;
+    }
+
+    .start-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 160px;
+      margin: -4px 0 -2px;
+      opacity: 0.65;
+    }
+
+    .start-divider::before,
+    .start-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    .start-divider-diamond {
+      width: 6px;
+      height: 6px;
+      background: var(--gold);
+      transform: rotate(45deg);
+    }
+
+    .start-tagline {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .start-progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(34, 28, 22, 0.78);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #e6cfa0;
+      margin-top: 2px;
+    }
+
+    .start-actions {
+      width: 100%;
+      max-width: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .start-actions .btn-primary {
+      font-size: 1.05rem;
+      padding: 15px 18px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .start-actions .btn-secondary {
+      margin-top: 0;
+      padding: 12px 16px;
+      background: rgba(38, 31, 25, 0.78);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+
+    .title-art { margin: 0 auto 14px; line-height: 1; }
+    .title-art img { display: block; width: 100%; height: auto; }
+
+    .start-screen { overflow-y: auto; gap: 16px; }
+    .start-screen > * { flex-shrink: 0; }
+    .start-hero { width: calc(100% + 44px); margin: 0; gap: 10px; }
+    .title-art { width: min(100%, 83dvh, 590px); margin-bottom: 0; }
+    .title-art img { mask-image: radial-gradient(ellipse 66% 64%, black 65%, transparent 100%); }
+    @media (max-height: 490px) {
+      .start-screen { display: grid; grid-template-columns: 1.4fr 1fr; padding: 12px 20px; }
+      .start-hero { grid-row: 1 / 3; width: 100%; }
+      .start-top-row { justify-content: center; align-self: end; }
+      .start-actions { align-self: start; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+  <div class="pour-overlay" id="pour-overlay"></div>
+
+  <div class="app-shell">
+    <!-- Start Screen -->
+    <section class="start-screen" id="start-screen" aria-label="Olyra">
+      <div class="start-top-row">
+        <div class="lang-switch" role="group" aria-label="Sprache / Language">
+          <button class="lang-opt active" data-lang="de" type="button">DE</button>
+          <button class="lang-opt" data-lang="en" type="button">EN</button>
+        </div>
+      </div>
+
+      <div class="start-hero">
+        <h1 class="title-art"><img src="logo.webp" width="1120" height="560" alt="Olyra" fetchpriority="high"></h1>
+        <div class="start-divider"><span class="start-divider-diamond"></span></div>
+        <p class="start-tagline" id="start-tagline">Alchemie-Sortierspiel</p>
+        <div class="start-progress-pill" id="start-progress-pill" style="display:none;"></div>
+      </div>
+
+      <div class="start-actions">
+        <button class="btn-primary" id="btn-start-play" type="button">Spielen</button>
+        <button class="btn-secondary" id="btn-start-levels" type="button">Level-Auswahl</button>
+      </div>
+    </section>
+
+    <!-- Top Header -->
+    <header class="top-bar">
+      <button class="level-btn" id="btn-level-menu" aria-label="Level-Auswahl öffnen">
+        <span id="label-level">Level 1</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+
+      <div class="stats-pill">
+        <div class="moves-main" id="label-moves">Züge: 0</div>
+        <div class="moves-best" id="label-best">Best: –</div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-home" title="Startbildschirm" aria-label="Startbildschirm öffnen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+          </svg>
+        </button>
+        <button class="icon-btn active" id="btn-symbols" title="Alchemie-Symbole" aria-label="Alchemie-Symbole umschalten">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 3 21 19 3 19"></polygon>
+            <circle cx="12" cy="14" r="2.2"></circle>
+          </svg>
+        </button>
+        <button class="icon-btn active" id="btn-sound" title="Ton an/aus" aria-label="Ton umschalten">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workbench Stage -->
+    <main class="stage" id="stage">
+      <div class="brand-watermark">Olyra</div>
+      <div class="mode-banner" id="mode-banner" style="display:none;"></div>
+      <div class="flask-grid" id="flask-grid"></div>
+      <div class="status-wrap">
+        <div class="status-pill" id="status-pill"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Thumb-Zone Dock -->
+    <nav class="dock" id="dock-nav" aria-label="Spielsteuerung">
+      <button class="dock-btn" id="btn-undo" aria-label="Zug rückgängig machen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7v6h6"></path>
+          <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path>
+        </svg>
+        <span id="dock-label-undo">Zurück</span>
+      </button>
+
+      <button class="dock-btn" id="btn-restart" aria-label="Level neu starten">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+          <path d="M21 3v5h-5"></path>
+        </svg>
+        <span id="dock-label-restart">Neu</span>
+      </button>
+
+      <button class="dock-btn" id="btn-add-flask" aria-label="Einen Bonus-Flakon hinzufügen">
+        <span class="badge" id="badge-bonus">1/1</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 3h6"></path>
+          <path d="M10 3v6l-4.5 7.5A3 3 0 0 0 8.1 21h7.8a3 3 0 0 0 2.6-4.5L14 9V3"></path>
+          <line x1="12" y1="12" x2="12" y2="18"></line>
+          <line x1="9" y1="15" x2="15" y2="15"></line>
+        </svg>
+        <span id="dock-label-add">+ Flakon</span>
+      </button>
+
+      <button class="dock-btn" id="btn-hint" aria-label="Tipp anzeigen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18h6"></path>
+          <path d="M10 22h4"></path>
+          <path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.4 1 2.3h6c0-.9.3-1.7 1-2.3A7 7 0 0 0 12 2z"></path>
+        </svg>
+        <span id="dock-label-hint">Tipp</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Level Menu Modal -->
+  <div class="modal-backdrop" id="modal-levels" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="levels-title">Level-Auswahl</h2>
+        <button class="modal-close" id="btn-close-levels" aria-label="Schließen">✕</button>
+      </div>
+      <div class="level-grid" id="level-grid"></div>
+      <div class="modal-lang-row">
+        <div class="lang-switch" role="group" aria-label="Sprache / Language">
+          <button class="lang-opt active" data-lang="de" type="button">DE</button>
+          <button class="lang-opt" data-lang="en" type="button">EN</button>
+        </div>
+      </div>
+      <button class="reset-link" id="btn-reset-progress">Fortschritt zurücksetzen</button>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div class="modal-backdrop" id="modal-victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card" style="text-align:center;">
+      <h2 class="modal-title" id="victory-title" style="font-size:1.65rem;">Geschafft!</h2>
+      <div class="victory-stars" id="victory-stars"></div>
+      <div class="victory-stats" style="grid-template-columns: 1fr 1fr 1fr;">
+        <div class="v-stat">
+          <div class="v-stat-label" id="v-label-moves">Züge</div>
+          <div class="v-stat-value" id="v-moves">0</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-label" id="v-label-par">Ziel</div>
+          <div class="v-stat-value" id="v-par" style="color:var(--gold);">0</div>
+        </div>
+        <div class="v-stat">
+          <div class="v-stat-label" id="v-label-best">Bestwert</div>
+          <div class="v-stat-value" id="v-best">0</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-next-level">Nächstes Level</button>
+      <button class="btn-secondary" id="btn-replay-level">Nochmal</button>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal (no native confirm()) -->
+  <div class="modal-backdrop" id="modal-confirm" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align:center; max-width: 320px;">
+      <h2 class="modal-title" id="confirm-title" style="margin-bottom:8px;">Zurücksetzen?</h2>
+      <p id="confirm-desc" style="font-size:0.88rem; color:var(--text-muted); margin:0 0 18px;">
+        Dein gesamter Fortschritt und alle Bestwerte werden gelöscht.
+      </p>
+      <button class="btn-primary" id="btn-confirm-yes" style="background:linear-gradient(180deg,#c94a42,#962f29); border-color:rgba(255,160,150,0.4); color:#fff;">Ja, löschen</button>
+      <button class="btn-secondary" id="btn-confirm-no">Abbrechen</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         CONSTANTS & POTION PALETTE
+      ===================================================================== */
+      const STORAGE_KEY = "elixier_sort_save_v2";
+      const LEGACY_STORAGE_KEY = "elixier_sort_save_v1";
+
+      const POTIONS = [
+        { id: 0, name: "Rubinrot",  shortName: "Rubin",    nameEn: "Ruby Red",    shortNameEn: "Ruby",     hex: "#c9383e", light: "#e86368", dark: "#8c1e23", symbol: `<circle cx="12" cy="12" r="7" fill="none" stroke="rgba(255,244,230,0.85)" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="rgba(255,244,230,0.9)"/>` },
+        { id: 1, name: "Bernstein", shortName: "Gold",     nameEn: "Amber",       shortNameEn: "Amber",    hex: "#e09f2d", light: "#f6c660", dark: "#9e6910", symbol: `<polygon points="12,4 20,12 12,20 4,12" fill="none" stroke="rgba(55,34,6,0.72)" stroke-width="2.1"/>` },
+        { id: 2, name: "Smaragd",   shortName: "Smaragd",  nameEn: "Emerald",     shortNameEn: "Emerald",  hex: "#2d9a66", light: "#54c88f", dark: "#196340", symbol: `<polygon points="12,4 20,19 4,19" fill="none" stroke="rgba(240,255,245,0.82)" stroke-width="2"/>` },
+        { id: 3, name: "Saphir",    shortName: "Saphir",   nameEn: "Sapphire",    shortNameEn: "Sapphire", hex: "#3273b8", light: "#64a4e8", dark: "#1c487a", symbol: `<polygon points="12,20 4,5 20,5" fill="none" stroke="rgba(235,246,255,0.86)" stroke-width="2"/>` },
+        { id: 4, name: "Amethyst",  shortName: "Amethyst", nameEn: "Amethyst",    shortNameEn: "Amethyst", hex: "#8f4ea8", light: "#bc7ad6", dark: "#5c2b70", symbol: `<path d="M12 4a8 8 0 1 0 6 13.3A6.5 6.5 0 0 1 12 4z" fill="rgba(250,240,255,0.82)"/>` },
+        { id: 5, name: "Türkis",    shortName: "Türkis",   nameEn: "Turquoise",   shortNameEn: "Teal",     hex: "#24a1a8", light: "#5ad0d6", dark: "#14686d", symbol: `<path d="M4 12q4-5 8 0t8 0" fill="none" stroke="rgba(240,255,255,0.88)" stroke-width="2.2" stroke-linecap="round"/>` },
+        { id: 6, name: "Kupfer",    shortName: "Kupfer",   nameEn: "Copper",      shortNameEn: "Copper",   hex: "#c86428", light: "#eb9056", dark: "#863c10", symbol: `<line x1="12" y1="4" x2="12" y2="20" stroke="rgba(255,242,226,0.88)" stroke-width="2.1"/><line x1="5" y1="12" x2="19" y2="12" stroke="rgba(255,242,226,0.88)" stroke-width="2.1"/>` },
+        { id: 7, name: "Perlweiß",  shortName: "Perl",     nameEn: "Pearl White", shortNameEn: "Pearl",    hex: "#d6cfc0", light: "#f2ede2", dark: "#9e9686", symbol: `<rect x="6" y="6" width="12" height="12" rx="1.5" fill="none" stroke="rgba(58,48,36,0.72)" stroke-width="2"/>` },
+        { id: 8, name: "Altrosa",   shortName: "Rosa",     nameEn: "Dusty Rose",  shortNameEn: "Rose",     hex: "#c8688c", light: "#e897b5", dark: "#883b58", symbol: `<path d="M12 19s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7a3.8 3.8 0 0 1 7 2.8C19 14.6 12 19 12 19z" fill="none" stroke="rgba(255,240,246,0.86)" stroke-width="1.9"/>` },
+        { id: 9, name: "Olivgold",  shortName: "Oliv",     nameEn: "Olive Gold",  shortNameEn: "Olive",    hex: "#8a9c32", light: "#b6c959", dark: "#5b6918", symbol: `<path d="M12 3l2.2 6.8H21l-5.5 4 2.1 6.8L12 16.5l-5.6 4.1 2.1-6.8L3 9.8h6.8z" fill="none" stroke="rgba(255,252,230,0.84)" stroke-width="1.7"/>` }
+      ];
+
+      const I18N = {
+        de: {
+          tagline: "Alchemie-Sortierspiel",
+          play: "Spielen",
+          continueBtn: (lvl) => `Weiter · Level ${lvl}`,
+          levelsBtn: "Level-Auswahl",
+          starsProgress: (stars, lvl) => `★ ${stars} · Level ${lvl}`,
+          levelLabel: (lvl) => `Level ${lvl}`,
+          movesHud: (m, par) => `Züge: ${m} / ${par}`,
+          bestHud: (b) => `Best: ${b}`,
+          goalHud: (p) => `Ziel: ${p}`,
+          undo: "Zurück",
+          restart: "Neu",
+          addFlask: "+ Flakon",
+          hint: "Tipp",
+          homeTitle: "Startbildschirm",
+          symbolsTitle: "Alchemie-Symbole",
+          soundTitle: "Ton an/aus",
+          ariaLevelMenu: "Level-Auswahl öffnen",
+          ariaHome: "Startbildschirm öffnen",
+          ariaSymbols: "Alchemie-Symbole umschalten",
+          ariaSound: "Ton umschalten",
+          ariaDock: "Spielsteuerung",
+          ariaUndo: "Zug rückgängig machen",
+          ariaRestart: "Level neu starten",
+          ariaAddFlask: "Einen Bonus-Flakon hinzufügen",
+          ariaHint: "Tipp anzeigen",
+          ariaClose: "Schließen",
+          levelsTitle: "Level-Auswahl",
+          resetProgress: "Fortschritt zurücksetzen",
+          victoryTitle: "Geschafft!",
+          statMoves: "Züge",
+          statGoal: "Ziel",
+          statBest: "Bestwert",
+          nextLevel: "Nächstes Level",
+          replay: "Nochmal",
+          confirmTitle: "Zurücksetzen?",
+          confirmDesc: "Dein gesamter Fortschritt und alle Bestwerte werden gelöscht.",
+          confirmYes: "Ja, löschen",
+          confirmNo: "Abbrechen",
+          onlyTag: (shortName) => `Nur ${shortName}`,
+          maxTag: (cap) => `Max ${cap}`,
+          colorAbbr: "F",
+          flaskAria: (n) => `Flakon ${n}`,
+          flaskLockedAria: (c) => ` (versiegelt bis ${c})`,
+          flaskFilterAria: (c) => ` (nur ${c})`,
+          flaskMiniAria: (cap) => ` (Messbecher, max ${cap})`,
+          tutSelect: "Tippe einen Flakon an, um ihn auszuwählen",
+          tutTarget: "Tippe auf einen passenden oder leeren Flakon",
+          lockedWarn: (c) => `Versiegelt! Schließe zuerst ${c}`,
+          lockedTitle: (c) => `Schließe zuerst ${c}`,
+          filterWarn: (c) => `Filter: Hier darf nur ${c} hinein!`,
+          sealedMsg: "Flakon versiegelt!",
+          sealBrokenMsg: "Siegel gebrochen! Flakon freigegeben!",
+          bonusAddedMsg: "Bonus-Flakon hinzugefügt! (max. 2 Sterne)",
+          deadlockMsg: "Keine Züge mehr! Zurück oder + Flakon.",
+          deadlockHintMsg: "Sackgasse! Nutze Zurück oder + Flakon.",
+          unsolvableHintMsg: "Von hier unlösbar – gehe einen Zug zurück!",
+          modeTips: {
+            mystery: "Nebel-Elixiere: Verdeckte (?) Schichten enthüllen sich erst oben.",
+            tight: "Engpass: Nur 1 freier Puffer-Flakon – vorausschauend planen!",
+            locked: "Wachssiegel: Schließe die abgebildete Farbe, um den Flakon zu öffnen.",
+            filter: "Farb-Filter: In den markierten Flakon darf nur diese eine Farbe.",
+            mini: "Messbecher: Kleine Puffer-Gläser (Kap. 2–3) nehmen nur Teilmengen auf.",
+            tall: "Großflakons: 5 Schichten pro Flakon – tiefere Stapel!",
+            boss: "Alchemisten-Prüfung: Mehrere Sonderregeln kombiniert."
+          },
+          modeLabels: {
+            "Klassik": "Klassik",
+            "Nebel-Elixiere": "Nebel-Elixiere",
+            "Engpass · 1 Puffer": "Engpass · 1 Puffer",
+            "Wachssiegel": "Wachssiegel",
+            "Farb-Filter": "Farb-Filter",
+            "Messbecher": "Messbecher",
+            "Großflakons (5)": "Großflakons (5)",
+            "Nebel + Mini": "Nebel + Mini",
+            "Meister-Prüfung": "Meister-Prüfung",
+            "Filter + Mini": "Filter + Mini",
+            "Meister-Engpass": "Meister-Engpass",
+            "Nebel + Filter": "Nebel + Filter",
+            "Enge Tiegel": "Enge Tiegel"
+          }
+        },
+        en: {
+          tagline: "Alchemy Sorting Puzzle",
+          play: "Play",
+          continueBtn: (lvl) => `Continue · Level ${lvl}`,
+          levelsBtn: "Levels",
+          starsProgress: (stars, lvl) => `★ ${stars} · Level ${lvl}`,
+          levelLabel: (lvl) => `Level ${lvl}`,
+          movesHud: (m, par) => `Moves: ${m} / ${par}`,
+          bestHud: (b) => `Best: ${b}`,
+          goalHud: (p) => `Goal: ${p}`,
+          undo: "Undo",
+          restart: "Restart",
+          addFlask: "+ Flask",
+          hint: "Hint",
+          homeTitle: "Title screen",
+          symbolsTitle: "Alchemy symbols",
+          soundTitle: "Sound on/off",
+          ariaLevelMenu: "Open level select",
+          ariaHome: "Open title screen",
+          ariaSymbols: "Toggle alchemy symbols",
+          ariaSound: "Toggle sound",
+          ariaDock: "Game controls",
+          ariaUndo: "Undo last move",
+          ariaRestart: "Restart level",
+          ariaAddFlask: "Add a bonus flask",
+          ariaHint: "Show hint",
+          ariaClose: "Close",
+          levelsTitle: "Levels",
+          resetProgress: "Reset progress",
+          victoryTitle: "Complete!",
+          statMoves: "Moves",
+          statGoal: "Goal",
+          statBest: "Best",
+          nextLevel: "Next Level",
+          replay: "Replay",
+          confirmTitle: "Reset?",
+          confirmDesc: "All progress and best scores will be permanently cleared.",
+          confirmYes: "Yes, reset",
+          confirmNo: "Cancel",
+          onlyTag: (shortName) => `Only ${shortName}`,
+          maxTag: (cap) => `Max ${cap}`,
+          colorAbbr: "C",
+          flaskAria: (n) => `Flask ${n}`,
+          flaskLockedAria: (c) => ` (sealed until ${c})`,
+          flaskFilterAria: (c) => ` (only ${c})`,
+          flaskMiniAria: (cap) => ` (mini beaker, max ${cap})`,
+          tutSelect: "Tap a flask to pick it up",
+          tutTarget: "Tap a matching or empty flask",
+          lockedWarn: (c) => `Sealed! Complete ${c} first`,
+          lockedTitle: (c) => `Complete ${c} first`,
+          filterWarn: (c) => `Filter: Only ${c} may be poured here!`,
+          sealedMsg: "Flask sealed!",
+          sealBrokenMsg: "Seal broken! Flask unlocked!",
+          bonusAddedMsg: "Bonus flask added! (max 2 stars)",
+          deadlockMsg: "No moves left! Undo or add a flask.",
+          deadlockHintMsg: "Dead end! Try Undo or + Flask.",
+          unsolvableHintMsg: "Unsolvable from here – undo a move!",
+          modeTips: {
+            mystery: "Mist Elixirs: Hidden (?) layers reveal once they reach the top.",
+            tight: "Bottleneck: Only 1 buffer flask – plan ahead!",
+            locked: "Wax Seal: Complete the shown color to unlock this flask.",
+            filter: "Color Filter: Only this one color may be poured in.",
+            mini: "Mini Beakers: Small buffer cups (cap. 2–3) hold partial pours.",
+            tall: "Tall Flasks: 5 layers per flask – deeper stacks!",
+            boss: "Master Trial: Multiple special rules combined."
+          },
+          modeLabels: {
+            "Klassik": "Classic",
+            "Nebel-Elixiere": "Mist Elixirs",
+            "Engpass · 1 Puffer": "Bottleneck · 1 Buffer",
+            "Wachssiegel": "Wax Seal",
+            "Farb-Filter": "Color Filter",
+            "Messbecher": "Mini Beakers",
+            "Großflakons (5)": "Tall Flasks (5)",
+            "Nebel + Mini": "Mist + Mini",
+            "Meister-Prüfung": "Master Trial",
+            "Filter + Mini": "Filter + Mini",
+            "Meister-Engpass": "Master Bottleneck",
+            "Nebel + Filter": "Mist + Filter",
+            "Enge Tiegel": "Tight Beakers"
+          }
+        }
+      };
+
+      /* =====================================================================
+         AUDIO ENGINE (WEB AUDIO API)
+      ===================================================================== */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              try { this.ctx = new AudioCtx(); } catch (_) {}
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        playSelect() {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(1040, t);
+          osc.frequency.exponentialRampToValueAtTime(1320, t + 0.045);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.12);
+        }
+
+        playInvalid() {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(165, t);
+          osc.frequency.exponentialRampToValueAtTime(92, t + 0.11);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        }
+
+        playPour(amount) {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          const dur = 0.18 + amount * 0.06;
+
+          // Filtered noise for liquid flow
+          const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * 0.45;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(520, t);
+          filter.frequency.linearRampToValueAtTime(980, t + dur);
+          filter.Q.value = 3.2;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.09, t + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(t);
+          noise.stop(t + dur + 0.02);
+
+          // Gentle bubble blips
+          for (let i = 0; i < amount; i++) {
+            const bt = t + i * 0.055;
+            const osc = this.ctx.createOscillator();
+            const bg = this.ctx.createGain();
+            osc.type = "sine";
+            const base = 320 + i * 55;
+            osc.frequency.setValueAtTime(base, bt);
+            osc.frequency.exponentialRampToValueAtTime(base * 1.45, bt + 0.06);
+            bg.gain.setValueAtTime(0.045, bt);
+            bg.gain.exponentialRampToValueAtTime(0.001, bt + 0.07);
+            osc.connect(bg);
+            bg.connect(this.ctx.destination);
+            osc.start(bt);
+            osc.stop(bt + 0.08);
+          }
+        }
+
+        playUndo() {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(520, t);
+          osc.frequency.exponentialRampToValueAtTime(340, t + 0.09);
+          gain.gain.setValueAtTime(0.07, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.11);
+        }
+
+        playSeal() {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          // Cork pop
+          const pop = this.ctx.createOscillator();
+          const pg = this.ctx.createGain();
+          pop.type = "sine";
+          pop.frequency.setValueAtTime(240, t);
+          pop.frequency.exponentialRampToValueAtTime(520, t + 0.05);
+          pg.gain.setValueAtTime(0.11, t);
+          pg.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+          pop.connect(pg);
+          pg.connect(this.ctx.destination);
+          pop.start(t);
+          pop.stop(t + 0.09);
+
+          // Harmonic sparkle triad
+          const notes = [523.25, 659.25, 783.99];
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            const nt = t + 0.04 + idx * 0.055;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, nt);
+            g.gain.setValueAtTime(0.06, nt);
+            g.gain.exponentialRampToValueAtTime(0.001, nt + 0.34);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(nt);
+            osc.stop(nt + 0.36);
+          });
+        }
+
+        playVictory() {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          const arp = [392.0, 493.88, 587.33, 783.99, 987.77];
+          arp.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            const nt = t + idx * 0.085;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, nt);
+            g.gain.setValueAtTime(0.08, nt);
+            g.gain.exponentialRampToValueAtTime(0.001, nt + 0.65);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(nt);
+            osc.stop(nt + 0.68);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      function vibrate(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (_) {}
+      }
+
+      /* =====================================================================
+         PARTICLE SYSTEM (CANVAS)
+      ===================================================================== */
+      const fxCanvas = document.getElementById("fx-canvas");
+      const fxCtx = fxCanvas.getContext("2d");
+      let particles = [];
+      let fxRunning = false;
+
+      function resizeFxCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.floor(window.innerWidth * dpr);
+        fxCanvas.height = Math.floor(window.innerHeight * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeFxCanvas);
+      resizeFxCanvas();
+
+      function spawnParticles(x, y, count, colorPalette) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.2 + Math.random() * 3.8;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.4,
+            size: 2.2 + Math.random() * 3.4,
+            color: colorPalette[Math.floor(Math.random() * colorPalette.length)],
+            alpha: 1,
+            decay: 0.018 + Math.random() * 0.02
+          });
+        }
+        if (!fxRunning) {
+          fxRunning = true;
+          requestAnimationFrame(stepParticles);
+        }
+      }
+
+      function stepParticles() {
+        fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.08;
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          fxCtx.globalAlpha = p.alpha;
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.globalAlpha = 1;
+        if (particles.length > 0) {
+          requestAnimationFrame(stepParticles);
+        } else {
+          fxRunning = false;
+        }
+      }
+
+      /* =====================================================================
+         DETERMINISTIC SEEDED PRNG & GUARANTEED-SOLVABLE LEVEL GENERATOR
+      ===================================================================== */
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* =====================================================================
+         CURATED LEVEL WAVES, EXACT-EQUIVALENCE GENERATOR & SOLVER
+      ===================================================================== */
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const MODE_TIPS = {
+        mystery: "Nebel-Elixiere: Verdeckte (?) Schichten enthüllen sich erst oben.",
+        tight: "Engpass: Nur 1 freier Puffer-Flakon – vorausschauend planen!",
+        locked: "Wachssiegel: Schließe die abgebildete Farbe, um den Flakon zu öffnen.",
+        filter: "Farb-Filter: In den markierten Flakon darf nur diese eine Farbe.",
+        mini: "Messbecher: Kleine Puffer-Gläser (Kap. 2–3) nehmen nur Teilmengen auf.",
+        tall: "Großflakons: 5 Schichten pro Flakon – tiefere Stapel!",
+        boss: "Alchemisten-Prüfung: Mehrere Sonderregeln kombiniert."
+      };
+
+      function getLevelConfig(level) {
+        // Curated opening arc so players experience every mechanic quickly
+        if (level === 1) {
+          return { type: "classic", label: "Klassik", badge: "", colors: 3, colorSize: 4, buffers: [4, 4], steps: 28, difficulty: 1, preferGreedyTrap: false };
+        }
+        if (level === 2) {
+          return { type: "classic", label: "Klassik", badge: "", colors: 4, colorSize: 4, buffers: [4, 4], steps: 42, difficulty: 1, preferGreedyTrap: false };
+        }
+        if (level === 3) {
+          return { type: "mystery", label: "Nebel-Elixiere", badge: "?", colors: 5, colorSize: 4, buffers: [4, 4], mystery: true, steps: 56, difficulty: 1, preferGreedyTrap: false };
+        }
+        if (level === 4) {
+          return { type: "tight", label: "Engpass · 1 Puffer", badge: "1×", colors: 4, colorSize: 4, buffers: [4], steps: 64, difficulty: 2, preferGreedyTrap: true };
+        }
+        if (level === 5) {
+          return { type: "locked", label: "Wachssiegel", badge: "🔒", colors: 5, colorSize: 4, buffers: [4, 4], locked: true, steps: 68, difficulty: 3, preferGreedyTrap: true, isBoss: true };
+        }
+        if (level === 6) {
+          return { type: "filter", label: "Farb-Filter", badge: "◈", colors: 5, colorSize: 4, buffers: [4, 4], filter: true, steps: 66, difficulty: 2, preferGreedyTrap: true };
+        }
+        if (level === 7) {
+          return { type: "mini", label: "Messbecher", badge: "M", colors: 5, colorSize: 4, buffers: [2, 2], steps: 62, difficulty: 2, preferGreedyTrap: true };
+        }
+        if (level === 8) {
+          return { type: "tall", label: "Großflakons (5)", badge: "5", colors: 4, colorSize: 5, buffers: [5, 5], steps: 72, difficulty: 2, preferGreedyTrap: false };
+        }
+        if (level === 9) {
+          return { type: "mystery", label: "Nebel + Mini", badge: "?", colors: 5, colorSize: 4, buffers: [4, 3], mystery: true, steps: 72, difficulty: 2, preferGreedyTrap: true };
+        }
+        if (level === 10) {
+          return { type: "boss", label: "Meister-Prüfung", badge: "★", colors: 6, colorSize: 4, buffers: [4, 4], locked: true, mystery: true, steps: 86, difficulty: 3, preferGreedyTrap: true, isBoss: true };
+        }
+        if (level === 11) {
+          return { type: "tight", label: "Engpass · 1 Puffer", badge: "1×", colors: 5, colorSize: 4, buffers: [4], steps: 80, difficulty: 3, preferGreedyTrap: true };
+        }
+        if (level === 12) {
+          return { type: "filter", label: "Filter + Mini", badge: "◈", colors: 6, colorSize: 4, buffers: [4, 3], filter: true, steps: 84, difficulty: 3, preferGreedyTrap: true };
+        }
+
+        // Level 13+: escalating rotating waves with every 5th level as a Boss
+        const cycle = (level - 13) % 8;
+        const tier = Math.floor((level - 13) / 8); // 0, 1, 2...
+        const baseColors = Math.min(9, 6 + Math.floor(tier * 0.8));
+        const isBoss = level % 5 === 0;
+
+        if (isBoss) {
+          const bossKind = Math.floor(level / 5) % 3;
+          if (bossKind === 0) {
+            return { type: "boss", label: "Meister-Prüfung", badge: "★", colors: Math.min(9, baseColors + 1), colorSize: 4, buffers: [4, 3], locked: true, filter: true, steps: 100 + tier * 16, difficulty: 3, preferGreedyTrap: true, isBoss: true };
+          }
+          if (bossKind === 1) {
+            return { type: "boss", label: "Meister-Prüfung", badge: "★", colors: Math.min(9, baseColors + 1), colorSize: 4, buffers: [4, 4], locked: true, mystery: true, steps: 104 + tier * 16, difficulty: 3, preferGreedyTrap: true, isBoss: true };
+          }
+          return { type: "boss", label: "Meister-Engpass", badge: "★", colors: Math.min(7, baseColors), colorSize: 4, buffers: [4], steps: 96 + tier * 14, difficulty: 3, preferGreedyTrap: true, isBoss: true };
+        }
+
+        switch (cycle) {
+          case 0:
+            return { type: "tight", label: "Engpass · 1 Puffer", badge: "1×", colors: Math.min(7, baseColors), colorSize: 4, buffers: [4], steps: 88 + tier * 12, difficulty: 3, preferGreedyTrap: true };
+          case 1:
+            return { type: "mystery", label: "Nebel-Elixiere", badge: "?", colors: Math.min(9, baseColors + 1), colorSize: 4, buffers: [4, 3], mystery: true, steps: 96 + tier * 14, difficulty: 2, preferGreedyTrap: true };
+          case 2:
+            return { type: "locked", label: "Wachssiegel", badge: "🔒", colors: Math.min(9, baseColors + 1), colorSize: 4, buffers: [4, 4], locked: true, steps: 96 + tier * 14, difficulty: 3, preferGreedyTrap: true };
+          case 3:
+            return { type: "mini", label: "Messbecher", badge: "M", colors: Math.min(8, baseColors), colorSize: 4, buffers: [3, 2], steps: 86 + tier * 14, difficulty: 2, preferGreedyTrap: true };
+          case 4:
+            return { type: "filter", label: "Farb-Filter", badge: "◈", colors: Math.min(9, baseColors + 1), colorSize: 4, buffers: [4, 4], filter: true, steps: 96 + tier * 14, difficulty: 2, preferGreedyTrap: true };
+          case 5:
+            return { type: "tall", label: "Großflakons (5)", badge: "5", colors: Math.min(6, Math.max(5, baseColors - 1)), colorSize: 5, buffers: [5, 5], steps: 94 + tier * 14, difficulty: 3, preferGreedyTrap: true };
+          case 6:
+            return { type: "mystery", label: "Nebel + Filter", badge: "?", colors: Math.min(9, baseColors), colorSize: 4, buffers: [4, 4], mystery: true, filter: true, steps: 98 + tier * 14, difficulty: 3, preferGreedyTrap: true };
+          default:
+            return { type: "mini", label: "Enge Tiegel", badge: "M", colors: Math.min(7, baseColors), colorSize: 4, buffers: [2, 2], steps: 88 + tier * 14, difficulty: 3, preferGreedyTrap: true };
+        }
+      }
+
+      function isFlaskComplete(flask, colorSize) {
+        if (flask.length !== colorSize) return false;
+        const first = flask[0];
+        for (let i = 1; i < flask.length; i++) {
+          if (flask[i] !== first) return false;
+        }
+        return true;
+      }
+
+      function getTopRunLength(flask) {
+        if (flask.length === 0) return 0;
+        const top = flask[flask.length - 1];
+        let count = 0;
+        for (let i = flask.length - 1; i >= 0; i--) {
+          if (flask[i] === top) count++;
+          else break;
+        }
+        return count;
+      }
+
+      function getVisibleTopRunLength(flask, hiddenCount) {
+        if (flask.length === 0) return 0;
+        const minIdx = Math.max(0, Math.min(hiddenCount || 0, flask.length - 1));
+        const top = flask[flask.length - 1];
+        let count = 0;
+        for (let i = flask.length - 1; i >= minIdx; i--) {
+          if (flask[i] === top) count++;
+          else break;
+        }
+        return count;
+      }
+
+      function countTransitions(flasks) {
+        let trans = 0;
+        for (const f of flasks) {
+          for (let i = 1; i < f.length; i++) {
+            if (f[i] !== f[i - 1]) trans++;
+          }
+        }
+        return trans;
+      }
+
+      function countMixedFlasks(flasks) {
+        let mixed = 0;
+        for (const f of flasks) {
+          if (f.length > 1 && f.some((c) => c !== f[0])) mixed++;
+        }
+        return mixed;
+      }
+
+      function calcBuriedScore(flasks) {
+        let score = 0;
+        const seenBottom = new Map();
+        for (const f of flasks) {
+          for (let i = 0; i < f.length; i++) {
+            const c = f[i];
+            if (i < f.length - 1 && f[i + 1] !== c) {
+              score += (f.length - 1 - i);
+            }
+            if (!seenBottom.has(c)) seenBottom.set(c, 0);
+            if (i === 0) seenBottom.set(c, seenBottom.get(c) + 1);
+          }
+        }
+        return score;
+      }
+
+      function getValidForwardMoves(flasks, ctx) {
+        const { capacities, colorSize, filters, locks, hiddenCounts } = ctx;
+        const moves = [];
+        for (let i = 0; i < flasks.length; i++) {
+          if (locks && locks[i]) continue;
+          const src = flasks[i];
+          if (src.length === 0 || isFlaskComplete(src, colorSize)) continue;
+
+          const topColor = src[src.length - 1];
+          const hiddenSrc = hiddenCounts ? (hiddenCounts[i] || 0) : 0;
+          const srcRun = getVisibleTopRunLength(src, hiddenSrc);
+          const srcAllSameVisible = srcRun === src.length && hiddenSrc === 0;
+
+          for (let j = 0; j < flasks.length; j++) {
+            if (i === j) continue;
+            if (locks && locks[j]) continue;
+            const dst = flasks[j];
+            if (dst.length >= capacities[j]) continue;
+            if (filters && filters[j] !== null && filters[j] !== topColor) continue;
+
+            if (dst.length === 0) {
+              // Skip pointless move of an already monochromatic unlocked flask to an equal/smaller empty flask
+              if (srcAllSameVisible && (!filters || (filters[i] === null && filters[j] === null)) && capacities[j] <= capacities[i]) {
+                continue;
+              }
+              if (srcAllSameVisible && filters && filters[j] === topColor) {
+                moves.push({ from: i, to: j, score: 3 });
+                continue;
+              }
+              moves.push({ from: i, to: j, score: 1 });
+            } else if (dst[dst.length - 1] === topColor) {
+              const dstSpace = capacities[j] - dst.length;
+              const moved = Math.min(srcRun, dstSpace);
+              const hiddenDst = hiddenCounts ? (hiddenCounts[j] || 0) : 0;
+              const dstMono = getVisibleTopRunLength(dst, hiddenDst) === dst.length && hiddenDst === 0;
+              const wouldComplete = dstMono && dst.length + moved === colorSize;
+              const exposesHidden = hiddenSrc > 0 && src.length - moved === hiddenSrc;
+              let score = 4 + moved;
+              if (wouldComplete) score += 16;
+              else if (dstMono) score += 4;
+              if (moved === srcRun) score += 3;
+              if (exposesHidden) score += 3;
+              // Prioritize unlocking a locked flask!
+              if (wouldComplete && locks && locks.some((lk) => lk && lk.color === topColor)) {
+                score += 20;
+              }
+              moves.push({ from: i, to: j, score });
+            }
+          }
+        }
+        return moves;
+      }
+
+      function stateKey(flasks, locks, filters, capacities) {
+        // Non-special unlocked flasks can be sorted for canonical deduplication
+        const specials = [];
+        const regulars = [];
+        for (let i = 0; i < flasks.length; i++) {
+          const isSpecial = (locks && locks[i]) || (filters && filters[i] !== null);
+          const fStr = flasks[i].join(",");
+          if (isSpecial) {
+            const lStr = locks && locks[i] ? `L${locks[i].color}` : "";
+            const flStr = filters && filters[i] !== null ? `F${filters[i]}` : "";
+            specials.push(`${i}:${capacities[i]}:${lStr}${flStr}[${fStr}]`);
+          } else {
+            regulars.push(`${capacities[i]}[${fStr}]`);
+          }
+        }
+        regulars.sort();
+        return specials.join("|") + "#" + regulars.join("|");
+      }
+
+      function applyMoveSim(flasks, hiddenCounts, locks, fromIdx, toIdx, capacities, colorSize) {
+        const src = flasks[fromIdx];
+        const dst = flasks[toIdx];
+        const color = src[src.length - 1];
+        const hSrc = hiddenCounts ? (hiddenCounts[fromIdx] || 0) : 0;
+        const run = getVisibleTopRunLength(src, hSrc);
+        const amount = Math.min(run, capacities[toIdx] - dst.length);
+        for (let m = 0; m < amount; m++) {
+          dst.push(src.pop());
+        }
+        if (hiddenCounts) {
+          hiddenCounts[fromIdx] = Math.min(hSrc, Math.max(0, src.length - 1));
+        }
+        if (isFlaskComplete(dst, colorSize) && hiddenCounts) {
+          hiddenCounts[toIdx] = 0;
+        }
+        if (isFlaskComplete(dst, colorSize) && locks) {
+          for (let k = 0; k < locks.length; k++) {
+            if (locks[k] && locks[k].color === color) {
+              locks[k] = null;
+            }
+          }
+        }
+        return amount;
+      }
+
+      function isBoardSolved(flasks, colorSize) {
+        for (const f of flasks) {
+          if (f.length > 0 && !isFlaskComplete(f, colorSize)) return false;
+        }
+        return true;
+      }
+
+      function runGreedyBot(initial, rng, maxSteps = 220) {
+        const flasks = initial.flasks.map((f) => f.slice());
+        const hiddenCounts = initial.hiddenCounts ? initial.hiddenCounts.slice() : flasks.map(() => 0);
+        const locks = initial.locks ? initial.locks.map((l) => (l ? { ...l } : null)) : flasks.map(() => null);
+        const { capacities, colorSize, filters } = initial;
+
+        const visited = new Set();
+        visited.add(stateKey(flasks, locks, filters, capacities));
+
+        let moves = 0;
+        for (let step = 0; step < maxSteps; step++) {
+          if (isBoardSolved(flasks, colorSize)) {
+            return { solved: true, deadlocked: false, moves };
+          }
+          const candidates = getValidForwardMoves(flasks, { capacities, colorSize, filters, locks, hiddenCounts });
+          if (candidates.length === 0) {
+            return { solved: false, deadlocked: true, moves };
+          }
+
+          // Optional small noise for randomized rollouts
+          if (rng) {
+            for (const c of candidates) c.score += (rng() - 0.5) * 3.5;
+          }
+          candidates.sort((a, b) => b.score - a.score);
+
+          let picked = null;
+          for (const c of candidates) {
+            const fNext = flasks.map((f) => f.slice());
+            const hNext = hiddenCounts.slice();
+            const lNext = locks.map((l) => (l ? { ...l } : null));
+            applyMoveSim(fNext, hNext, lNext, c.from, c.to, capacities, colorSize);
+            const key = stateKey(fNext, lNext, filters, capacities);
+            if (!visited.has(key)) {
+              picked = { c, fNext, hNext, lNext, key };
+              break;
+            }
+          }
+          if (!picked) {
+            return { solved: false, deadlocked: true, moves };
+          }
+          visited.add(picked.key);
+          for (let i = 0; i < flasks.length; i++) {
+            flasks[i] = picked.fNext[i];
+            hiddenCounts[i] = picked.hNext[i];
+            locks[i] = picked.lNext[i];
+          }
+          moves++;
+        }
+        return { solved: isBoardSolved(flasks, colorSize), deadlocked: false, moves };
+      }
+
+      /* Bounded BFS solver for smart hints & real Par calculation */
+      function solveFromState(start, maxNodes = 3200) {
+        const startFlasks = start.flasks.map((f) => f.slice());
+        const startHidden = start.hiddenCounts ? start.hiddenCounts.slice() : startFlasks.map(() => 0);
+        const startLocks = start.locks ? start.locks.map((l) => (l ? { ...l } : null)) : startFlasks.map(() => null);
+        const { capacities, colorSize, filters } = start;
+
+        if (isBoardSolved(startFlasks, colorSize)) return { solved: true, path: [], exhausted: false };
+
+        const startKey = stateKey(startFlasks, startLocks, filters, capacities);
+        const visited = new Set([startKey]);
+        const queue = [{ flasks: startFlasks, hidden: startHidden, locks: startLocks, path: [] }];
+        let head = 0;
+
+        while (head < queue.length && visited.size < maxNodes) {
+          const cur = queue[head++];
+          const moves = getValidForwardMoves(cur.flasks, {
+            capacities,
+            colorSize,
+            filters,
+            locks: cur.locks,
+            hiddenCounts: cur.hidden
+          });
+          // Expand highest-heuristic moves first for faster discovery
+          moves.sort((a, b) => b.score - a.score);
+
+          for (const mv of moves) {
+            const nf = cur.flasks.map((f) => f.slice());
+            const nh = cur.hidden.slice();
+            const nl = cur.locks.map((l) => (l ? { ...l } : null));
+            applyMoveSim(nf, nh, nl, mv.from, mv.to, capacities, colorSize);
+
+            if (isBoardSolved(nf, colorSize)) {
+              return { solved: true, path: cur.path.concat({ from: mv.from, to: mv.to }), exhausted: false };
+            }
+            const key = stateKey(nf, nl, filters, capacities);
+            if (visited.has(key)) continue;
+            visited.add(key);
+            queue.push({ flasks: nf, hidden: nh, locks: nl, path: cur.path.concat({ from: mv.from, to: mv.to }) });
+          }
+        }
+
+        return { solved: false, path: [], exhausted: head >= queue.length };
+      }
+
+      /* Exact reverse-pour step: guarantees forward move (a -> b) moves EXACTLY k units */
+      function pickExactReverseMove(flasks, capacities, colorSize, filters, lockedSet, frozenSet, rng, lastMove, opts = {}) {
+        const total = flasks.length;
+        const candidates = [];
+
+        for (let b = 0; b < total; b++) {
+          if (lockedSet.has(b) || frozenSet.has(b)) continue;
+          const src = flasks[b];
+          if (src.length === 0) continue;
+          const topColor = src[src.length - 1];
+          const runB = getTopRunLength(src);
+
+          // Forward move (a -> b) pours into b, so filter on b must allow topColor
+          if (filters[b] !== null && topColor !== filters[b]) continue;
+
+          for (let a = 0; a < total; a++) {
+            if (a === b || lockedSet.has(a) || frozenSet.has(a)) continue;
+            const dst = flasks[a];
+            if (dst.length >= capacities[a]) continue;
+
+            const maxMove = Math.min(runB, capacities[a] - dst.length);
+            if (maxMove <= 0) continue;
+
+            // Skip immediate reversal of previous step most of the time
+            if (lastMove && b === lastMove.to && a === lastMove.from && rng() < 0.88) continue;
+
+            for (let k = 1; k <= maxMove; k++) {
+              // 1) Forward legality: after removing k from b, b is empty or still shows topColor
+              const becomesEmpty = (src.length - k) === 0;
+              const stillSameBelow = !becomesEmpty && src[src.length - k - 1] === topColor;
+              if (!becomesEmpty && !stillSameBelow) continue;
+
+              // 2) Exact pour amount equality: forward move (a -> b) MUST pour exactly k units!
+              const newRunA = (dst.length > 0 && dst[dst.length - 1] === topColor)
+                ? getTopRunLength(dst) + k
+                : k;
+              const newSpaceB = capacities[b] - (src.length - k);
+              if (Math.min(newRunA, newSpaceB) !== k) continue;
+
+              // 3) Forward source legality: a must NOT become a sealed complete flask
+              const wouldCompleteA = (dst.length + k === colorSize) && dst.every((c) => c === topColor);
+              if (wouldCompleteA) continue;
+
+              // Avoid trivial transfer of pure flask straight into empty flask of same cap
+              if (becomesEmpty && dst.length === 0 && k === src.length && capacities[a] === capacities[b] && filters[a] === null && filters[b] === null) {
+                continue;
+              }
+
+              let weight = 1;
+              if (dst.length > 0 && dst[dst.length - 1] !== topColor) weight += 4;
+              if (runB > 1 && k < runB) weight += 3;
+              if (k === 1 && maxMove > 1) weight += 2;
+              if (opts.biasFromIdx !== undefined && b === opts.biasFromIdx) weight += 6;
+              if (opts.avoidFillingIdx !== undefined && a === opts.avoidFillingIdx) weight *= 0.25;
+              candidates.push({ from: b, to: a, k, weight });
+            }
+          }
+        }
+
+        if (candidates.length === 0) return null;
+        let totalW = 0;
+        for (const c of candidates) totalW += c.weight;
+        let r = rng() * totalW;
+        for (const c of candidates) {
+          r -= c.weight;
+          if (r <= 0) return c;
+        }
+        return candidates[candidates.length - 1];
+      }
+
+      function computeMysteryHidden(flasks, cfg, rng) {
+        if (!cfg.mystery) return flasks.map(() => 0);
+        return flasks.map((f) => {
+          if (f.length <= 1) return 0;
+          if (cfg.difficulty === 1) {
+            return Math.min(f.length - 1, Math.max(1, f.length - 2));
+          }
+          // Harder mystery hides everything except the top layer (sometimes leaving 1 extra visible for flow)
+          return f.length >= 3 && rng() < 0.25 ? f.length - 2 : f.length - 1;
+        });
+      }
+
+      function buildSingleCandidate(cfg, rng) {
+        const colorSize = cfg.colorSize || 4;
+        const buffers = cfg.buffers || [4, 4];
+        const totalFlasks = cfg.colors + buffers.length;
+
+        const capacities = [];
+        const flasks = [];
+        for (let c = 0; c < cfg.colors; c++) {
+          capacities.push(colorSize);
+          flasks.push(Array(colorSize).fill(c));
+        }
+        for (let e = 0; e < buffers.length; e++) {
+          capacities.push(buffers[e]);
+          flasks.push([]);
+        }
+
+        const filters = Array(totalFlasks).fill(null);
+        const filterIdx = cfg.filter ? cfg.colors : -1;
+        const filterColor = cfg.filter ? (cfg.locked ? 1 : 0) : -1;
+        if (filterIdx >= 0) {
+          filters[filterIdx] = filterColor;
+        }
+
+        const locks = Array(totalFlasks).fill(null);
+        const solutionRev = [];
+
+        if (cfg.locked) {
+          // 2-Stage airtight construction:
+          // Phase 1: Mix ALL flasks except prereqIdx (0) — including lockedIdx (colors - 1).
+          // Phase 2: Freeze lockedIdx and mix prereqIdx into unlocked flasks.
+          // Forward order: solve prereqIdx WITHOUT touching lockedIdx -> unlocks lockedIdx -> solve rest!
+          const prereqIdx = 0;
+          const lockedIdx = cfg.colors - 1;
+          locks[lockedIdx] = { color: prereqIdx };
+
+          const phase1Steps = Math.floor(cfg.steps * 0.58);
+          const phase2Steps = Math.floor(cfg.steps * 0.42);
+          let lastMove = null;
+          const frozen1 = new Set([prereqIdx]);
+          const lockedEmpty = new Set();
+
+          for (let s = 0; s < phase1Steps; s++) {
+            const mv = pickExactReverseMove(
+              flasks, capacities, colorSize, filters, lockedEmpty, frozen1, rng, lastMove,
+              { avoidFillingIdx: filterIdx >= 0 ? filterIdx : undefined }
+            );
+            if (!mv) break;
+            for (let m = 0; m < mv.k; m++) flasks[mv.to].push(flasks[mv.from].pop());
+            solutionRev.push(mv);
+            lastMove = mv;
+          }
+
+          // Reject if locked flask ended empty or already complete
+          if (flasks[lockedIdx].length < 2 || isFlaskComplete(flasks[lockedIdx], colorSize)) {
+            return null;
+          }
+
+          // Ensure unlocked flasks have some free space so Phase 2 can truly mix prereqIdx
+          let unlockedFree = 0;
+          for (let i = 0; i < totalFlasks; i++) {
+            if (i !== lockedIdx) unlockedFree += (capacities[i] - flasks[i].length);
+          }
+          if (unlockedFree < 2) return null;
+
+          lastMove = null;
+          const frozen2 = new Set();
+          const lockedSet2 = new Set([lockedIdx]);
+          for (let s = 0; s < phase2Steps; s++) {
+            const mv = pickExactReverseMove(
+              flasks, capacities, colorSize, filters, lockedSet2, frozen2, rng, lastMove,
+              {
+                biasFromIdx: s < 14 ? prereqIdx : undefined,
+                avoidFillingIdx: filterIdx >= 0 ? filterIdx : undefined
+              }
+            );
+            if (!mv) break;
+            for (let m = 0; m < mv.k; m++) flasks[mv.to].push(flasks[mv.from].pop());
+            solutionRev.push(mv);
+            lastMove = mv;
+          }
+
+          // Reject if prereq color is left trivially solved
+          if (isFlaskComplete(flasks[prereqIdx], colorSize)) return null;
+        } else {
+          let lastMove = null;
+          const emptySet = new Set();
+          for (let s = 0; s < cfg.steps; s++) {
+            const mv = pickExactReverseMove(
+              flasks, capacities, colorSize, filters, emptySet, emptySet, rng, lastMove,
+              { avoidFillingIdx: filterIdx >= 0 ? filterIdx : undefined }
+            );
+            if (!mv) break;
+            for (let m = 0; m < mv.k; m++) flasks[mv.to].push(flasks[mv.from].pop());
+            solutionRev.push(mv);
+            lastMove = mv;
+          }
+        }
+
+        // Verify no flask starts complete
+        if (flasks.some((f) => isFlaskComplete(f, colorSize))) return null;
+
+        // Verify at least 1 valid unlocked opening move exists
+        const hiddenCounts = computeMysteryHidden(flasks, cfg, rng);
+        const startMoves = getValidForwardMoves(flasks, { capacities, colorSize, filters, locks, hiddenCounts });
+        if (startMoves.length === 0) return null;
+
+        // Record exact guaranteed forward solution (reverse of solutionRev)
+        const solutionMoves = solutionRev.slice().reverse().map((m) => ({
+          from: m.to,
+          to: m.from,
+          amount: m.k
+        }));
+
+        return {
+          flasks,
+          capacities,
+          colorSize,
+          filters,
+          locks,
+          hiddenCounts,
+          solutionMoves,
+          cfg
+        };
+      }
+
+      function computeParMoves(puzzle, seedBase) {
+        let best = Infinity;
+        // 1) Deterministic greedy
+        const g0 = runGreedyBot(puzzle, null, 200);
+        if (g0.solved && g0.moves < best) best = g0.moves;
+
+        // 2) Quick randomized greedy rollouts
+        const rng = mulberry32(seedBase + 5557);
+        for (let r = 0; r < 6; r++) {
+          const gr = runGreedyBot(puzzle, rng, 200);
+          if (gr.solved && gr.moves < best) best = gr.moves;
+        }
+
+        // 3) Bounded BFS for short optimal/near-optimal Par on smaller/medium levels
+        if (puzzle.cfg.colors <= 6) {
+          const bfs = solveFromState(puzzle, 2600);
+          if (bfs.solved && bfs.path.length < best) best = bfs.path.length;
+        }
+
+        if (best === Infinity) {
+          return Math.max(8, Math.ceil(puzzle.cfg.colors * puzzle.colorSize * 0.95));
+        }
+        // Slight generous cushion (+1 for tight/boss) so Par feels fair & rewarding
+        return best + (puzzle.cfg.difficulty >= 3 ? 1 : 0);
+      }
+
+      function generateLevel(level) {
+        const cfg = getLevelConfig(level);
+        const attempts = cfg.difficulty >= 3 ? 34 : cfg.difficulty === 2 ? 26 : 18;
+        const maxTransitions = cfg.colors * ((cfg.colorSize || 4) - 1);
+        const minTransitions = Math.max(4, Math.floor(maxTransitions * (cfg.difficulty === 1 ? 0.58 : 0.72)));
+
+        let bestCandidate = null;
+        let bestScore = -Infinity;
+
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          const rng = mulberry32(level * 9176 + attempt * 197 + 2026);
+          const cand = buildSingleCandidate(cfg, rng);
+          if (!cand) continue;
+
+          const transitions = countTransitions(cand.flasks);
+          const mixed = countMixedFlasks(cand.flasks);
+          const buried = calcBuriedScore(cand.flasks);
+          const bot = runGreedyBot(cand, null, 180);
+
+          let score = transitions * 4 + mixed * 5 + buried * 1.5;
+
+          if (transitions >= minTransitions) score += 20;
+          else score -= (minTransitions - transitions) * 8;
+
+          if (cfg.filter) {
+            const fIdx = cfg.colors;
+            if (cand.flasks[fIdx].length === 0) score += 28; // Cleanest visual clarity
+          }
+
+          if (cfg.preferGreedyTrap) {
+            if (bot.deadlocked) score += 65; // Really rewards planning!
+            else score += Math.min(20, bot.moves * 0.4);
+          } else if (cfg.difficulty === 1) {
+            if (!bot.deadlocked) score += 25;
+            if (transitions > maxTransitions * 0.88) score -= 10;
+          }
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestCandidate = cand;
+          }
+        }
+
+        // Guaranteed emergency fallback if random attempts ever all miss filters
+        if (!bestCandidate) {
+          const fallbackCfg = { ...cfg, locked: false, filter: false };
+          const rng = mulberry32(level * 4099 + 99);
+          for (let i = 0; i < 30; i++) {
+            const cand = buildSingleCandidate(fallbackCfg, rng);
+            if (cand) { bestCandidate = cand; break; }
+          }
+        }
+
+        bestCandidate.parMoves = computeParMoves(bestCandidate, level * 7919);
+        return bestCandidate;
+      }
+
+      /* =====================================================================
+         PERSISTENCE & STATE
+      ===================================================================== */
+      const defaultSave = {
+        highestUnlocked: 1,
+        currentLevel: 1,
+        bestMoves: {},
+        bestStars: {},
+        soundOn: true,
+        symbolsOn: true,
+        tutorialDone: false,
+        seenModes: {},
+        lang: (typeof navigator !== "undefined" && navigator.language && navigator.language.toLowerCase().startsWith("en")) ? "en" : "de"
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (!raw) return { ...defaultSave, seenModes: {} };
+          const parsed = JSON.parse(raw);
+          return {
+            ...defaultSave,
+            ...parsed,
+            bestMoves: parsed.bestMoves || {},
+            bestStars: parsed.bestStars || {},
+            seenModes: parsed.seenModes || {},
+            lang: parsed.lang === "en" || parsed.lang === "de" ? parsed.lang : defaultSave.lang
+          };
+        } catch (_) {
+          return { ...defaultSave, seenModes: {} };
+        }
+      }
+
+      function T() {
+        return I18N[save.lang] || I18N.de;
+      }
+
+      function potionName(p) {
+        return save.lang === "en" ? p.nameEn : p.name;
+      }
+
+      function potionShort(p) {
+        return save.lang === "en" ? p.shortNameEn : p.shortName;
+      }
+
+      function modeLabel(label) {
+        const dict = T().modeLabels;
+        return dict[label] || label;
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+        } catch (_) {}
+      }
+
+      let save = loadSave();
+      sound.enabled = save.soundOn;
+
+      const state = {
+        level: save.currentLevel || 1,
+        cfg: getLevelConfig(save.currentLevel || 1),
+        colorSize: 4,
+        flasks: [],
+        capacities: [],
+        filters: [],
+        locks: [],
+        hiddenCounts: [],
+        parMoves: 0,
+        selected: null,
+        moves: 0,
+        history: [],
+        bonusUsed: false,
+        isPouring: false,
+        hintPair: null,
+        hintTimer: null,
+        deadlocked: false,
+        won: false,
+        justRevealed: null,
+        justUnlocked: []
+      };
+
+      /* =====================================================================
+         DOM REFERENCES
+      ===================================================================== */
+      const dom = {
+        startScreen: document.getElementById("start-screen"),
+        startTagline: document.getElementById("start-tagline"),
+        startProgressPill: document.getElementById("start-progress-pill"),
+        btnStartPlay: document.getElementById("btn-start-play"),
+        btnStartLevels: document.getElementById("btn-start-levels"),
+        btnHome: document.getElementById("btn-home"),
+        dockNav: document.getElementById("dock-nav"),
+        dockLabelUndo: document.getElementById("dock-label-undo"),
+        dockLabelRestart: document.getElementById("dock-label-restart"),
+        dockLabelAdd: document.getElementById("dock-label-add"),
+        dockLabelHint: document.getElementById("dock-label-hint"),
+        levelsTitle: document.getElementById("levels-title"),
+        victoryTitle: document.getElementById("victory-title"),
+        vLabelMoves: document.getElementById("v-label-moves"),
+        vLabelPar: document.getElementById("v-label-par"),
+        vLabelBest: document.getElementById("v-label-best"),
+        confirmTitle: document.getElementById("confirm-title"),
+        confirmDesc: document.getElementById("confirm-desc"),
+        flaskGrid: document.getElementById("flask-grid"),
+        modeBanner: document.getElementById("mode-banner"),
+        labelLevel: document.getElementById("label-level"),
+        labelMoves: document.getElementById("label-moves"),
+        labelBest: document.getElementById("label-best"),
+        btnSymbols: document.getElementById("btn-symbols"),
+        btnSound: document.getElementById("btn-sound"),
+        iconSoundOn: document.getElementById("icon-sound-on"),
+        iconSoundOff: document.getElementById("icon-sound-off"),
+        btnUndo: document.getElementById("btn-undo"),
+        btnRestart: document.getElementById("btn-restart"),
+        btnAddFlask: document.getElementById("btn-add-flask"),
+        badgeBonus: document.getElementById("badge-bonus"),
+        btnHint: document.getElementById("btn-hint"),
+        statusPill: document.getElementById("status-pill"),
+        pourOverlay: document.getElementById("pour-overlay"),
+        btnLevelMenu: document.getElementById("btn-level-menu"),
+        modalLevels: document.getElementById("modal-levels"),
+        btnCloseLevels: document.getElementById("btn-close-levels"),
+        levelGrid: document.getElementById("level-grid"),
+        btnResetProgress: document.getElementById("btn-reset-progress"),
+        modalVictory: document.getElementById("modal-victory"),
+        victoryStars: document.getElementById("victory-stars"),
+        vMoves: document.getElementById("v-moves"),
+        vPar: document.getElementById("v-par"),
+        vBest: document.getElementById("v-best"),
+        btnNextLevel: document.getElementById("btn-next-level"),
+        btnReplayLevel: document.getElementById("btn-replay-level"),
+        modalConfirm: document.getElementById("modal-confirm"),
+        btnConfirmYes: document.getElementById("btn-confirm-yes"),
+        btnConfirmNo: document.getElementById("btn-confirm-no")
+      };
+
+      function updateStartScreen() {
+        const t = T();
+        const hasProgress = save.highestUnlocked > 1 || Object.keys(save.bestMoves).length > 0;
+        const totalStars = Object.values(save.bestStars).reduce((sum, s) => sum + (s || 0), 0);
+        dom.startTagline.textContent = t.tagline;
+        dom.btnStartPlay.textContent = hasProgress ? t.continueBtn(state.level) : t.play;
+        dom.btnStartLevels.textContent = t.levelsBtn;
+        if (hasProgress) {
+          dom.startProgressPill.style.display = "inline-flex";
+          dom.startProgressPill.textContent = t.starsProgress(totalStars, save.highestUnlocked);
+        } else {
+          dom.startProgressPill.style.display = "none";
+        }
+      }
+
+      function applyLanguage(lang, skipSave = false) {
+        save.lang = lang === "en" ? "en" : "de";
+        if (!skipSave) persistSave();
+        const t = T();
+
+        document.documentElement.lang = save.lang;
+        document.title = "Olyra";
+
+        document.querySelectorAll(".lang-opt").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.lang === save.lang);
+          btn.setAttribute("aria-pressed", btn.dataset.lang === save.lang ? "true" : "false");
+        });
+
+        dom.btnLevelMenu.setAttribute("aria-label", t.ariaLevelMenu);
+        dom.btnHome.setAttribute("title", t.homeTitle);
+        dom.btnHome.setAttribute("aria-label", t.ariaHome);
+        dom.btnSymbols.setAttribute("title", t.symbolsTitle);
+        dom.btnSymbols.setAttribute("aria-label", t.ariaSymbols);
+        dom.btnSound.setAttribute("title", t.soundTitle);
+        dom.btnSound.setAttribute("aria-label", t.ariaSound);
+
+        dom.dockNav.setAttribute("aria-label", t.ariaDock);
+        dom.btnUndo.setAttribute("aria-label", t.ariaUndo);
+        dom.btnRestart.setAttribute("aria-label", t.ariaRestart);
+        dom.btnAddFlask.setAttribute("aria-label", t.ariaAddFlask);
+        dom.btnHint.setAttribute("aria-label", t.ariaHint);
+        dom.dockLabelUndo.textContent = t.undo;
+        dom.dockLabelRestart.textContent = t.restart;
+        dom.dockLabelAdd.textContent = t.addFlask;
+        dom.dockLabelHint.textContent = t.hint;
+
+        dom.levelsTitle.textContent = t.levelsTitle;
+        dom.btnCloseLevels.setAttribute("aria-label", t.ariaClose);
+        dom.btnResetProgress.textContent = t.resetProgress;
+
+        dom.victoryTitle.textContent = t.victoryTitle;
+        dom.vLabelMoves.textContent = t.statMoves;
+        dom.vLabelPar.textContent = t.statGoal;
+        dom.vLabelBest.textContent = t.statBest;
+        dom.btnNextLevel.textContent = t.nextLevel;
+        dom.btnReplayLevel.textContent = t.replay;
+
+        dom.confirmTitle.textContent = t.confirmTitle;
+        dom.confirmDesc.textContent = t.confirmDesc;
+        dom.btnConfirmYes.textContent = t.confirmYes;
+        dom.btnConfirmNo.textContent = t.confirmNo;
+
+        updateStartScreen();
+        if (state.flasks.length > 0) renderBoard();
+        if (dom.modalLevels.classList.contains("open")) renderLevelGrid();
+      }
+
+      function showStartScreen() {
+        updateStartScreen();
+        dom.startScreen.inert = false;
+        dom.startScreen.classList.remove("hidden");
+      }
+
+      function hideStartScreen() {
+        dom.startScreen.inert = true;
+        dom.startScreen.classList.add("hidden");
+        requestAnimationFrame(() => applyResponsiveDimensions());
+      }
+
+      let statusTimeout = null;
+
+      function showStatus(text, type = "", duration = 0) {
+        clearTimeout(statusTimeout);
+        dom.statusPill.textContent = text;
+        dom.statusPill.className = "status-pill visible" + (type ? " " + type : "");
+        if (duration > 0) {
+          statusTimeout = setTimeout(() => {
+            dom.statusPill.classList.remove("visible");
+          }, duration);
+        }
+      }
+
+      function clearStatus() {
+        clearTimeout(statusTimeout);
+        dom.statusPill.classList.remove("visible");
+      }
+
+      function cloneFlasks(flasks) {
+        return flasks.map((f) => f.slice());
+      }
+
+      function cloneLocks(locks) {
+        return locks.map((l) => (l ? { ...l } : null));
+      }
+
+      /* =====================================================================
+         RESPONSIVE FLASK SIZING & LAYOUT
+      ===================================================================== */
+      function computeRowLayout(count) {
+        if (count <= 5) return [count];
+        if (count === 6) return [3, 3];
+        if (count === 7) return [4, 3];
+        if (count === 8) return [4, 4];
+        if (count === 9) return [5, 4];
+        if (count === 10) return [5, 5];
+        if (count === 11) return [4, 4, 3];
+        if (count === 12) return [4, 4, 4];
+        const rows = [];
+        let rem = count;
+        while (rem > 0) {
+          const take = Math.min(5, rem);
+          rows.push(take);
+          rem -= take;
+        }
+        return rows;
+      }
+
+      function applyResponsiveDimensions() {
+        const count = state.flasks.length;
+        const rows = computeRowLayout(count);
+        const maxPerRow = Math.max(...rows);
+        const stageRect = document.getElementById("stage").getBoundingClientRect();
+        const availW = Math.max(300, stageRect.width - 12);
+        const availH = Math.max(250, stageRect.height - 86);
+
+        const gapX = maxPerRow >= 5 ? 10 : 14;
+        const gapY = rows.length >= 3 ? 22 : 30;
+
+        const maxFlaskWByWidth = Math.floor((availW - gapX * (maxPerRow - 1) - maxPerRow * 6) / maxPerRow);
+        const maxFlaskHByHeight = Math.floor((availH - gapY * (rows.length - 1) - rows.length * 10) / rows.length);
+
+        const heightFactor = state.colorSize >= 5 ? 2.75 : 2.55;
+        let flaskW = Math.min(68, Math.max(46, maxFlaskWByWidth));
+        let flaskH = Math.floor(flaskW * heightFactor);
+
+        if (flaskH > maxFlaskHByHeight) {
+          flaskH = Math.max(114, maxFlaskHByHeight);
+          flaskW = Math.min(flaskW, Math.floor(flaskH / 2.25));
+        }
+
+        document.documentElement.style.setProperty("--flask-w", flaskW + "px");
+        document.documentElement.style.setProperty("--flask-h", flaskH + "px");
+        document.documentElement.style.setProperty("--flask-gap-x", gapX + "px");
+        document.documentElement.style.setProperty("--flask-gap-y", gapY + "px");
+      }
+
+      window.addEventListener("resize", () => {
+        applyResponsiveDimensions();
+      });
+
+      /* =====================================================================
+         RENDERING
+      ===================================================================== */
+      function buildFlaskMarkup(layers, index, isHidden = false) {
+        const cap = state.capacities[index] || state.colorSize;
+        const maxCap = state.colorSize;
+        const hiddenCount = state.hiddenCounts[index] || 0;
+        const lock = state.locks[index];
+        const filterColor = state.filters[index];
+        const complete = isFlaskComplete(layers, state.colorSize);
+        const isSelected = state.selected === index;
+        const isHintSrc = state.hintPair && state.hintPair.from === index && !isSelected;
+        const isHintDst = state.hintPair && state.hintPair.to === index;
+        const isJustUnlocked = state.justUnlocked.includes(index);
+
+        const classes = ["flask"];
+        if (isSelected) classes.push("selected");
+        if (complete) classes.push("sealed");
+        if (lock) classes.push("locked-flask");
+        if (isHintSrc) classes.push("hint-source");
+        if (isHintDst) classes.push("hint-target");
+        if (isHidden) classes.push("hidden-during-pour");
+        if (isJustUnlocked) classes.push("unlock-pop");
+
+        // Proportional visual height for mini buffer flasks (Messbecher)
+        const baseSlotH = 0.94 / maxCap; // fraction of body per liquid unit
+        const visualScale = cap < maxCap ? Math.max(0.46, 0.14 + (cap / maxCap) * 0.86) : 1;
+        const layerHeightPct = (94 / cap).toFixed(2) + "%";
+        const tickHeightPct = (94 / cap).toFixed(2) + "%";
+
+        let layersHtml = "";
+        for (let i = 0; i < layers.length; i++) {
+          const p = POTIONS[layers[i]];
+          const isTop = i === layers.length - 1;
+          const isMystery = i < hiddenCount && !isTop;
+          const isRevealed = state.justRevealed && state.justRevealed.flask === index && state.justRevealed.layer === i;
+          const bubbleLeft = 18 + ((index * 19 + i * 29) % 62);
+          const bubbleDelay = ((index * 0.4 + i * 0.7) % 2.8).toFixed(2);
+          const layerClasses = ["liquid-layer"];
+          if (isTop) layerClasses.push("top-layer");
+          if (isMystery) layerClasses.push("mystery-layer");
+          if (isRevealed) layerClasses.push("just-revealed");
+
+          layersHtml += `
+            <div class="${layerClasses.join(" ")}"
+                 style="height:${layerHeightPct}; background: linear-gradient(180deg, ${p.light} 0%, ${p.hex} 34%, ${p.dark} 100%);">
+              ${isMystery
+                ? `<span class="mystery-glyph">?</span>`
+                : `<svg class="liquid-symbol" viewBox="0 0 24 24">${p.symbol}</svg>`}
+              ${isTop && !isMystery ? `<span class="bubble" style="left:${bubbleLeft}%; animation-delay:${bubbleDelay}s;"></span>` : ""}
+            </div>
+          `;
+        }
+
+        // Graduation ticks
+        let ticksHtml = "";
+        if (cap !== 4 || state.capacities.some((c) => c !== 4)) {
+          ticksHtml = `<div class="cap-ticks">` +
+            Array.from({ length: cap }, () => `<div class="cap-tick" style="height:${tickHeightPct};"></div>`).join("") +
+            `</div>`;
+        }
+
+        // Filter rune ring & watermark
+        let filterHtml = "";
+        let filterCollarHtml = "";
+        let filterTagHtml = "";
+        if (filterColor !== null && filterColor !== undefined) {
+          const fp = POTIONS[filterColor];
+          filterCollarHtml = `<div class="filter-collar" style="background:${fp.hex}; color:${fp.light};"></div>`;
+          if (layers.length === 0) {
+            filterHtml = `
+              <div class="filter-watermark">
+                <div class="filter-watermark-ring" style="background:${fp.dark}66; border-color:${fp.light};">
+                  <svg viewBox="0 0 24 24">${fp.symbol}</svg>
+                </div>
+              </div>
+            `;
+          }
+          filterTagHtml = `<span class="filter-tag" style="color:${fp.light};">${T().onlyTag(potionShort(fp))}</span>`;
+        }
+
+        // Mini-buffer capacity badge
+        let miniBadgeHtml = "";
+        if (cap < maxCap && filterColor === null) {
+          miniBadgeHtml = `<span class="mini-cap-label">${T().maxTag(cap)}</span>`;
+        }
+
+        // Wax seal lock overlay
+        let lockHtml = "";
+        if (lock) {
+          const lp = POTIONS[lock.color];
+          lockHtml = `
+            <div class="lock-overlay">
+              <div class="lock-strap top-band"></div>
+              <div class="lock-strap"></div>
+              <div class="wax-seal" title="${T().lockedTitle(potionName(lp))}">
+                <div class="wax-seal-gem" style="background:linear-gradient(145deg, ${lp.light}, ${lp.hex}, ${lp.dark});">
+                  <svg viewBox="0 0 24 24">${lp.symbol}</svg>
+                </div>
+                <span class="lock-badge-mini">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          `;
+        }
+
+        const heightStyle = visualScale < 1 ? `height: calc(var(--flask-h) * ${visualScale.toFixed(3)});` : "";
+        const lipStyle = filterColor !== null ? `border-color:${POTIONS[filterColor].light}aa;` : "";
+        const bodyStyle = filterColor !== null ? `border-color:${POTIONS[filterColor].light}77;` : "";
+
+        return `
+          <div class="${classes.join(" ")}" data-flask-index="${index}" style="${heightStyle}">
+            <div class="cork"></div>
+            ${filterCollarHtml}
+            <div class="flask-lip" style="${lipStyle}"></div>
+            <div class="flask-body" style="${bodyStyle}">
+              <div class="flask-shine"></div>
+              <div class="flask-shine-right"></div>
+              ${filterHtml}
+              ${layersHtml}
+              ${ticksHtml}
+            </div>
+            ${lockHtml}
+            ${filterTagHtml}
+            ${miniBadgeHtml}
+          </div>
+        `;
+      }
+
+      function renderBoard() {
+        applyResponsiveDimensions();
+        const rows = computeRowLayout(state.flasks.length);
+        let idx = 0;
+        let html = "";
+
+        for (const rCount of rows) {
+          let rowHtml = "";
+          for (let c = 0; c < rCount; c++) {
+            const cap = state.capacities[idx] || state.colorSize;
+            const filterColor = state.filters[idx];
+            const lock = state.locks[idx];
+            let aria = T().flaskAria(idx + 1);
+            if (lock) aria += T().flaskLockedAria(potionName(POTIONS[lock.color]));
+            else if (filterColor !== null) aria += T().flaskFilterAria(potionName(POTIONS[filterColor]));
+            else if (cap < state.colorSize) aria += T().flaskMiniAria(cap);
+            rowHtml += `
+              <div class="flask-slot" data-slot-index="${idx}" role="button" aria-label="${aria}">
+                ${buildFlaskMarkup(state.flasks[idx], idx)}
+              </div>
+            `;
+            idx++;
+          }
+          html += `
+            <div class="flask-row-wrap">
+              <div class="flask-row">${rowHtml}</div>
+              <div class="shelf-ledge"></div>
+            </div>
+          `;
+        }
+
+        dom.flaskGrid.innerHTML = html;
+
+        // Bind click listeners
+        dom.flaskGrid.querySelectorAll(".flask-slot").forEach((slot) => {
+          slot.addEventListener("click", () => {
+            sound.unlock();
+            const fIdx = parseInt(slot.dataset.slotIndex, 10);
+            handleFlaskTap(fIdx);
+          });
+        });
+
+        // Clear one-shot animations after render
+        state.justRevealed = null;
+        state.justUnlocked = [];
+
+        updateHUD();
+      }
+
+      function updateHUD() {
+        const t = T();
+        dom.labelLevel.textContent = t.levelLabel(state.level);
+        dom.labelMoves.textContent = t.movesHud(state.moves, state.parMoves);
+        const best = save.bestMoves[state.level];
+        dom.labelBest.textContent = best ? t.bestHud(best) : t.goalHud(state.parMoves);
+
+        // Mode banner
+        if (state.cfg && state.cfg.type !== "classic") {
+          const dots = "●".repeat(state.cfg.difficulty) + "○".repeat(3 - state.cfg.difficulty);
+          dom.modeBanner.style.display = "inline-flex";
+          dom.modeBanner.className = "mode-banner" + (state.cfg.isBoss ? " boss" : " special");
+          dom.modeBanner.innerHTML = `<span>${modeLabel(state.cfg.label)}</span><span class="mode-diff">${dots}</span>`;
+        } else {
+          dom.modeBanner.style.display = "none";
+        }
+
+        dom.btnUndo.disabled = state.history.length === 0 || state.isPouring || state.won;
+        dom.btnAddFlask.disabled = state.bonusUsed || state.isPouring || state.won;
+        dom.badgeBonus.textContent = state.bonusUsed ? "0/1" : "1/1";
+
+        dom.btnUndo.classList.toggle("highlight-deadlock", state.deadlocked && state.history.length > 0);
+        dom.btnAddFlask.classList.toggle("highlight-deadlock", state.deadlocked && !state.bonusUsed);
+        dom.btnRestart.classList.toggle("highlight-deadlock", state.deadlocked);
+
+        dom.btnSymbols.classList.toggle("active", save.symbolsOn);
+        document.body.classList.toggle("no-symbols", !save.symbolsOn);
+
+        dom.btnSound.classList.toggle("active", save.soundOn);
+        dom.iconSoundOn.style.display = save.soundOn ? "block" : "none";
+        dom.iconSoundOff.style.display = save.soundOn ? "none" : "block";
+      }
+
+      /* =====================================================================
+         GAME FLOW & POURING
+      ===================================================================== */
+      function startLevel(level) {
+        state.level = level;
+        save.currentLevel = level;
+        persistSave();
+
+        const generated = generateLevel(level);
+        state.cfg = generated.cfg;
+        state.colorSize = generated.colorSize;
+        state.flasks = cloneFlasks(generated.flasks);
+        state.capacities = generated.capacities.slice();
+        state.filters = generated.filters.slice();
+        state.locks = cloneLocks(generated.locks);
+        state.hiddenCounts = generated.hiddenCounts.slice();
+        state.parMoves = generated.parMoves;
+
+        state.selected = null;
+        state.moves = 0;
+        state.history = [];
+        state.bonusUsed = false;
+        state.isPouring = false;
+        state.deadlocked = false;
+        state.won = false;
+        state.justRevealed = null;
+        state.justUnlocked = [];
+        clearHint();
+
+        renderBoard();
+
+        if (level === 1 && !save.tutorialDone) {
+          showStatus(T().tutSelect);
+        } else if (state.cfg.type !== "classic" && !save.seenModes[state.cfg.type]) {
+          save.seenModes[state.cfg.type] = true;
+          persistSave();
+          showStatus(T().modeTips[state.cfg.type] || modeLabel(state.cfg.label), state.cfg.isBoss ? "gold" : "", 4200);
+        } else {
+          clearStatus();
+        }
+        updateStartScreen();
+      }
+
+      function clearHint() {
+        clearTimeout(state.hintTimer);
+        state.hintPair = null;
+      }
+
+      function shakeFlask(index) {
+        const el = dom.flaskGrid.querySelector(`.flask[data-flask-index="${index}"]`);
+        if (!el) return;
+        el.classList.remove("invalid-shake");
+        void el.offsetWidth;
+        el.classList.add("invalid-shake");
+      }
+
+      function handleFlaskTap(index) {
+        if (state.isPouring || state.won) return;
+
+        const lock = state.locks[index];
+        if (lock) {
+          clearHint();
+          sound.playInvalid();
+          vibrate([12, 24, 12]);
+          shakeFlask(index);
+          showStatus(T().lockedWarn(potionName(POTIONS[lock.color])), "warn", 2200);
+          return;
+        }
+
+        const target = state.flasks[index];
+        const targetSealed = isFlaskComplete(target, state.colorSize);
+
+        if (state.selected === null) {
+          if (target.length === 0 || targetSealed) {
+            clearHint();
+            sound.playInvalid();
+            vibrate([10, 20, 10]);
+            shakeFlask(index);
+            return;
+          }
+          // Keep target hint visible if player taps the hinted source flask
+          if (!state.hintPair || state.hintPair.from !== index) {
+            clearHint();
+          }
+          state.selected = index;
+          sound.playSelect();
+          vibrate(8);
+          renderBoard();
+          if (state.level === 1 && !save.tutorialDone) {
+            showStatus(T().tutTarget);
+          }
+          return;
+        }
+
+        clearHint();
+
+        if (state.selected === index) {
+          state.selected = null;
+          renderBoard();
+          if (state.level === 1 && !save.tutorialDone) {
+            showStatus(T().tutSelect);
+          }
+          return;
+        }
+
+        const fromIdx = state.selected;
+        const src = state.flasks[fromIdx];
+        const dst = state.flasks[index];
+        const dstCap = state.capacities[index];
+        const dstFilter = state.filters[index];
+        const srcColor = src[src.length - 1];
+
+        // Check filter restriction for clear feedback
+        if (dstFilter !== null && dstFilter !== srcColor) {
+          sound.playInvalid();
+          vibrate([10, 25, 10]);
+          shakeFlask(index);
+          showStatus(T().filterWarn(potionName(POTIONS[dstFilter])), "warn", 2200);
+          state.selected = null;
+          setTimeout(() => { if (!state.isPouring) renderBoard(); }, 180);
+          return;
+        }
+
+        // Validate pour
+        const canPour =
+          src.length > 0 &&
+          !isFlaskComplete(src, state.colorSize) &&
+          !targetSealed &&
+          dst.length < dstCap &&
+          (dst.length === 0 || dst[dst.length - 1] === srcColor);
+
+        if (!canPour) {
+          sound.playInvalid();
+          vibrate([10, 25, 10]);
+          shakeFlask(index);
+          state.selected = null;
+          setTimeout(() => {
+            if (!state.isPouring) renderBoard();
+          }, 180);
+          return;
+        }
+
+        executePour(fromIdx, index);
+      }
+
+      function executePour(fromIdx, toIdx) {
+        const src = state.flasks[fromIdx];
+        const dst = state.flasks[toIdx];
+        const colorId = src[src.length - 1];
+        const srcRun = getVisibleTopRunLength(src, state.hiddenCounts[fromIdx]);
+        const space = state.capacities[toIdx] - dst.length;
+        const amount = Math.min(srcRun, space);
+
+        // Full snapshot for Undo (including capacities, locks, hiddenCounts, filters)
+        state.history.push({
+          flasks: cloneFlasks(state.flasks),
+          capacities: state.capacities.slice(),
+          hiddenCounts: state.hiddenCounts.slice(),
+          locks: cloneLocks(state.locks),
+          filters: state.filters.slice(),
+          bonusUsed: state.bonusUsed,
+          moves: state.moves
+        });
+
+        state.selected = null;
+        state.isPouring = true;
+        updateHUD();
+
+        const srcEl = dom.flaskGrid.querySelector(`.flask[data-flask-index="${fromIdx}"]`);
+        const dstEl = dom.flaskGrid.querySelector(`.flask[data-flask-index="${toIdx}"]`);
+
+        if (!srcEl || !dstEl) {
+          finishPourState(fromIdx, toIdx, amount, colorId);
+          return;
+        }
+
+        const srcRect = srcEl.getBoundingClientRect();
+        const dstRect = dstEl.getBoundingClientRect();
+        const pourRight = dstRect.left >= srcRect.left;
+
+        const clone = srcEl.cloneNode(true);
+        clone.classList.remove("selected", "hint-source", "hint-target");
+        clone.style.position = "fixed";
+        clone.style.left = srcRect.left + "px";
+        clone.style.top = srcRect.top + "px";
+        clone.style.width = srcRect.width + "px";
+        clone.style.height = srcRect.height + "px";
+        clone.style.margin = "0";
+        clone.style.zIndex = "49";
+        clone.style.transformOrigin = "center 20%";
+        clone.style.transition = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+        dom.pourOverlay.appendChild(clone);
+
+        srcEl.classList.add("hidden-during-pour");
+
+        const targetX = pourRight
+          ? dstRect.left - srcRect.width * 0.45
+          : dstRect.left + dstRect.width * 0.45;
+        const targetY = dstRect.top - srcRect.height * 0.56;
+        const dx = targetX - srcRect.left;
+        const dy = targetY - srcRect.top;
+        const angle = pourRight ? 58 : -58;
+
+        const stream = document.createElement("div");
+        stream.className = "pour-stream";
+        const pColor = POTIONS[colorId];
+        stream.style.background = `linear-gradient(180deg, ${pColor.light}, ${pColor.hex})`;
+        stream.style.left = (dstRect.left + dstRect.width / 2 - 4) + "px";
+        stream.style.top = (dstRect.top - 18) + "px";
+        stream.style.height = (dstRect.height * 0.72) + "px";
+        dom.pourOverlay.appendChild(stream);
+
+        requestAnimationFrame(() => {
+          clone.style.transform = `translate(${dx}px, ${dy}px) rotate(${angle}deg)`;
+        });
+
+        setTimeout(() => {
+          sound.playPour(amount);
+          vibrate(12);
+          stream.style.transition = "opacity 90ms ease";
+          stream.style.opacity = "0.95";
+        }, 120);
+
+        setTimeout(() => {
+          stream.style.opacity = "0";
+          clone.style.transition = "transform 150ms cubic-bezier(0.4, 0, 0.2, 1)";
+          clone.style.transform = "translate(0px, 0px) rotate(0deg)";
+        }, 290);
+
+        setTimeout(() => {
+          dom.pourOverlay.innerHTML = "";
+          finishPourState(fromIdx, toIdx, amount, colorId);
+        }, 430);
+      }
+
+      function finishPourState(fromIdx, toIdx, amount, colorId) {
+        const prevHiddenSrc = state.hiddenCounts[fromIdx] || 0;
+        for (let i = 0; i < amount; i++) {
+          state.flasks[toIdx].push(state.flasks[fromIdx].pop());
+        }
+        state.moves++;
+        state.isPouring = false;
+
+        // Reveal newly exposed mystery layer on source flask
+        const newSrcLen = state.flasks[fromIdx].length;
+        const newHiddenSrc = Math.min(prevHiddenSrc, Math.max(0, newSrcLen - 1));
+        state.hiddenCounts[fromIdx] = newHiddenSrc;
+        if (newHiddenSrc < prevHiddenSrc && newSrcLen > 0) {
+          state.justRevealed = { flask: fromIdx, layer: newSrcLen - 1 };
+        }
+
+        if (!save.tutorialDone) {
+          save.tutorialDone = true;
+          persistSave();
+          clearStatus();
+        }
+
+        const sealedNow = isFlaskComplete(state.flasks[toIdx], state.colorSize);
+        const unlockedIndices = [];
+        if (sealedNow) {
+          state.hiddenCounts[toIdx] = 0;
+          for (let i = 0; i < state.locks.length; i++) {
+            if (state.locks[i] && state.locks[i].color === colorId) {
+              state.locks[i] = null;
+              unlockedIndices.push(i);
+            }
+          }
+          state.justUnlocked = unlockedIndices.slice();
+        }
+
+        renderBoard();
+
+        if (sealedNow) {
+          sound.playSeal();
+          vibrate([15, 25, 20]);
+          const dstEl = dom.flaskGrid.querySelector(`.flask[data-flask-index="${toIdx}"]`);
+          if (dstEl) {
+            const r = dstEl.getBoundingClientRect();
+            const p = POTIONS[colorId];
+            spawnParticles(r.left + r.width / 2, r.top + 10, 20, [p.light, "#f5d382", "#ffffff"]);
+          }
+          if (unlockedIndices.length > 0) {
+            showStatus(T().sealBrokenMsg, "gold", 2200);
+            unlockedIndices.forEach((ui) => {
+              const uEl = dom.flaskGrid.querySelector(`.flask[data-flask-index="${ui}"]`);
+              if (uEl) {
+                const ur = uEl.getBoundingClientRect();
+                spawnParticles(ur.left + ur.width / 2, ur.top + ur.height * 0.4, 24, ["#f5d382", "#e86368", "#fff5dc"]);
+              }
+            });
+          } else {
+            showStatus(T().sealedMsg, "gold", 1500);
+          }
+        } else if (newHiddenSrc < prevHiddenSrc && newSrcLen > 0) {
+          const revealedColor = POTIONS[state.flasks[fromIdx][newSrcLen - 1]];
+          const sEl = dom.flaskGrid.querySelector(`.flask[data-flask-index="${fromIdx}"]`);
+          if (sEl) {
+            const sr = sEl.getBoundingClientRect();
+            spawnParticles(sr.left + sr.width / 2, sr.top + sr.height * 0.35, 10, [revealedColor.light, "#f5d382"]);
+          }
+        }
+
+        checkWinOrDeadlock();
+      }
+
+      function checkWinOrDeadlock() {
+        if (isBoardSolved(state.flasks, state.colorSize)) {
+          state.won = true;
+          state.deadlocked = false;
+          handleVictory();
+          return;
+        }
+
+        const validMoves = getValidForwardMoves(state.flasks, {
+          capacities: state.capacities,
+          colorSize: state.colorSize,
+          filters: state.filters,
+          locks: state.locks,
+          hiddenCounts: state.hiddenCounts
+        });
+        if (validMoves.length === 0) {
+          state.deadlocked = true;
+          showStatus(T().deadlockMsg, "warn");
+        } else {
+          state.deadlocked = false;
+        }
+        updateHUD();
+      }
+
+      function handleVictory() {
+        clearStatus();
+        sound.playVictory();
+        vibrate([20, 40, 25, 40, 35]);
+
+        // Star rating based on REAL Par moves + Bonus flask usage
+        const stars = (state.moves <= state.parMoves && !state.bonusUsed)
+          ? 3
+          : (state.moves <= Math.ceil(state.parMoves * 1.45))
+            ? 2
+            : 1;
+
+        const prevBest = save.bestMoves[state.level];
+        if (!prevBest || state.moves < prevBest) {
+          save.bestMoves[state.level] = state.moves;
+        }
+        const prevStars = save.bestStars[state.level] || 0;
+        if (stars > prevStars) {
+          save.bestStars[state.level] = stars;
+        }
+        if (state.level >= save.highestUnlocked) {
+          save.highestUnlocked = state.level + 1;
+        }
+        persistSave();
+
+        dom.vMoves.textContent = state.moves;
+        dom.vPar.textContent = state.parMoves;
+        dom.vBest.textContent = save.bestMoves[state.level];
+        dom.victoryStars.innerHTML = [1, 2, 3].map((n) => `
+          <svg class="star-icon ${n <= stars ? "earned" : ""}" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>
+        `).join("");
+
+        spawnParticles(window.innerWidth * 0.5, window.innerHeight * 0.35, 38, ["#f5d382", "#e09f2d", "#fff5dc", "#c98b32"]);
+
+        setTimeout(() => {
+          dom.modalVictory.classList.add("open");
+        }, 380);
+      }
+
+      /* =====================================================================
+         CONTROLS & MODALS
+      ===================================================================== */
+      dom.btnUndo.addEventListener("click", () => {
+        sound.unlock();
+        if (state.isPouring || state.history.length === 0 || state.won) return;
+        clearHint();
+        const prev = state.history.pop();
+        state.flasks = prev.flasks;
+        state.capacities = prev.capacities;
+        state.hiddenCounts = prev.hiddenCounts;
+        state.locks = prev.locks;
+        state.filters = prev.filters;
+        state.bonusUsed = prev.bonusUsed;
+        state.moves = prev.moves;
+        state.selected = null;
+        state.deadlocked = false;
+        clearStatus();
+        sound.playUndo();
+        vibrate(10);
+        renderBoard();
+      });
+
+      dom.btnRestart.addEventListener("click", () => {
+        sound.unlock();
+        if (state.isPouring) return;
+        sound.playUndo();
+        vibrate(12);
+        startLevel(state.level);
+      });
+
+      dom.btnAddFlask.addEventListener("click", () => {
+        sound.unlock();
+        if (state.bonusUsed || state.isPouring || state.won) return;
+        clearHint();
+        state.history.push({
+          flasks: cloneFlasks(state.flasks),
+          capacities: state.capacities.slice(),
+          hiddenCounts: state.hiddenCounts.slice(),
+          locks: cloneLocks(state.locks),
+          filters: state.filters.slice(),
+          bonusUsed: state.bonusUsed,
+          moves: state.moves
+        });
+        state.flasks.push([]);
+        state.capacities.push(state.colorSize);
+        state.hiddenCounts.push(0);
+        state.locks.push(null);
+        state.filters.push(null);
+        state.bonusUsed = true;
+        state.deadlocked = false;
+        sound.playSeal();
+        vibrate(16);
+        showStatus(T().bonusAddedMsg, "gold", 1800);
+        renderBoard();
+      });
+
+      dom.btnHint.addEventListener("click", () => {
+        sound.unlock();
+        if (state.isPouring || state.won) return;
+        clearHint();
+
+        const ctx = {
+          flasks: state.flasks,
+          capacities: state.capacities,
+          colorSize: state.colorSize,
+          filters: state.filters,
+          locks: state.locks,
+          hiddenCounts: state.hiddenCounts
+        };
+
+        const moves = getValidForwardMoves(state.flasks, ctx);
+        if (moves.length === 0) {
+          sound.playInvalid();
+          showStatus(T().deadlockHintMsg, "warn");
+          return;
+        }
+
+        // Prefer smart solver path so hint doesn't steer into a deadlock!
+        const solved = solveFromState(ctx, 3500);
+        let chosenMove = null;
+        if (solved.solved && solved.path.length > 0) {
+          chosenMove = solved.path[0];
+        } else if (solved.exhausted) {
+          sound.playInvalid();
+          state.deadlocked = true;
+          updateHUD();
+          showStatus(T().unsolvableHintMsg, "warn", 3200);
+          return;
+        } else {
+          moves.sort((a, b) => b.score - a.score);
+          chosenMove = moves[0];
+        }
+
+        state.hintPair = { from: chosenMove.from, to: chosenMove.to };
+        sound.playSelect();
+        renderBoard();
+        state.hintTimer = setTimeout(() => {
+          state.hintPair = null;
+          renderBoard();
+        }, 2600);
+      });
+
+      dom.btnSymbols.addEventListener("click", () => {
+        sound.unlock();
+        save.symbolsOn = !save.symbolsOn;
+        persistSave();
+        updateHUD();
+      });
+
+      dom.btnSound.addEventListener("click", () => {
+        sound.unlock();
+        save.soundOn = !save.soundOn;
+        sound.enabled = save.soundOn;
+        persistSave();
+        updateHUD();
+        if (save.soundOn) sound.playSelect();
+      });
+
+      // Level Menu
+      function renderLevelGrid() {
+        const total = Math.max(30, save.highestUnlocked + 5);
+        const t = T();
+        let html = "";
+        for (let i = 1; i <= total; i++) {
+          const unlocked = i <= save.highestUnlocked;
+          const completed = !!save.bestMoves[i];
+          const isCurrent = i === state.level;
+          const lcfg = getLevelConfig(i);
+          const cls = ["lvl-cell"];
+          if (isCurrent) cls.push("current");
+          else if (completed) cls.push("completed");
+          if (!unlocked) cls.push("locked");
+
+          const starStr = save.bestStars[i] ? "★".repeat(save.bestStars[i]) : "";
+          const badgeHtml = lcfg.badge
+            ? `<span class="lvl-mode-tag ${lcfg.isBoss ? "boss" : ""}">${lcfg.badge}</span>`
+            : "";
+
+          html += `
+            <button class="${cls.join(" ")}" data-lvl="${i}" ${unlocked ? "" : "disabled"} title="${t.levelLabel(i)}: ${modeLabel(lcfg.label)}">
+              ${badgeHtml}
+              <span>${i}</span>
+              ${completed ? `<span class="lvl-sub">${starStr || save.bestMoves[i]}</span>` : `<span class="lvl-mode-name">${lcfg.colors}${t.colorAbbr}</span>`}
+            </button>
+          `;
+        }
+        dom.levelGrid.innerHTML = html;
+        dom.levelGrid.querySelectorAll(".lvl-cell:not(.locked)").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            sound.unlock();
+            const lvl = parseInt(btn.dataset.lvl, 10);
+            dom.modalLevels.classList.remove("open");
+            hideStartScreen();
+            startLevel(lvl);
+          });
+        });
+      }
+
+      function openLevelMenu() {
+        renderLevelGrid();
+        dom.modalLevels.classList.add("open");
+      }
+
+      // Start Screen & Language Controls
+      dom.btnStartPlay.addEventListener("click", () => {
+        sound.unlock();
+        sound.playSelect();
+        hideStartScreen();
+      });
+      dom.btnStartLevels.addEventListener("click", () => {
+        sound.unlock();
+        openLevelMenu();
+      });
+      dom.btnHome.addEventListener("click", () => {
+        sound.unlock();
+        if (state.isPouring) return;
+        clearHint();
+        showStartScreen();
+      });
+      document.querySelectorAll(".lang-opt").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sound.unlock();
+          if (btn.dataset.lang === save.lang) return;
+          sound.playSelect();
+          applyLanguage(btn.dataset.lang);
+        });
+      });
+
+      dom.btnLevelMenu.addEventListener("click", () => {
+        sound.unlock();
+        openLevelMenu();
+      });
+      dom.btnCloseLevels.addEventListener("click", () => dom.modalLevels.classList.remove("open"));
+      dom.modalLevels.addEventListener("click", (e) => {
+        if (e.target === dom.modalLevels) dom.modalLevels.classList.remove("open");
+      });
+
+      // Reset Progress Confirmation
+      dom.btnResetProgress.addEventListener("click", () => {
+        dom.modalLevels.classList.remove("open");
+        dom.modalConfirm.classList.add("open");
+      });
+      dom.btnConfirmNo.addEventListener("click", () => dom.modalConfirm.classList.remove("open"));
+      dom.btnConfirmYes.addEventListener("click", () => {
+        const keepLang = save.lang;
+        save = { ...defaultSave, lang: keepLang, bestMoves: {}, bestStars: {}, seenModes: {} };
+        sound.enabled = save.soundOn;
+        persistSave();
+        dom.modalConfirm.classList.remove("open");
+        startLevel(1);
+        updateStartScreen();
+      });
+
+      // Victory Buttons
+      dom.btnNextLevel.addEventListener("click", () => {
+        sound.unlock();
+        dom.modalVictory.classList.remove("open");
+        startLevel(state.level + 1);
+      });
+      dom.btnReplayLevel.addEventListener("click", () => {
+        sound.unlock();
+        dom.modalVictory.classList.remove("open");
+        startLevel(state.level);
+      });
+
+      // Boot
+      startLevel(state.level);
+      applyLanguage(save.lang, true);
+      showStartScreen();
+    })();
+  </script>
+</body>
+</html>
