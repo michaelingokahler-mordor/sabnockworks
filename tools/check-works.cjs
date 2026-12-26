@@ -9,6 +9,7 @@ const games = [
   ['wizards', 'Released', '/games/war-of-the-wizards/', '/games/war-of-the-wizards/demo/', store + 'war-of-the-wizards'],
   ['emerald-hollows', 'Free to play', '/games/emerald-hollows/', '/games/more-projects/emerald-hollows/'],
   ['international-kumite', 'Public beta', store + 'international-kumite'],
+  ['elixier-sort', 'Mobile puzzle', '/works/experimente/elixier-sort/'],
   ['lathmar', 'Closed alpha', 'https://lathmar.de/'],
   ['africa', 'In planning', '/games/routes-of-africa/'],
 ];
@@ -66,7 +67,12 @@ async function checkLinks(container, targets) {
     for (const [, status, path, ...links] of games) {
       if (!path.startsWith('/')) continue;
       await page.goto(new URL(path, base).href);
-      assert.ok((await page.locator('main').textContent()).includes(status), path);
+      if (path === '/works/experimente/elixier-sort/') {
+        assert.equal(await page.title(), 'Elixier-Sort');
+        await page.locator('.flask-slot').first().waitFor();
+      } else {
+        assert.ok((await page.locator('main').textContent()).includes(status), path);
+      }
       assert.doesNotMatch(await page.content(), /while (it is )?in development/i);
       for (const width of [320, 861, 1440]) await checkLayout(page, width);
       await checkLinks(page, links);

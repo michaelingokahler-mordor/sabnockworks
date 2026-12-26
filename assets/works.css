@@ -133,6 +133,9 @@
   position: relative;
 }
 .works-compact .works-art { min-height: 132px; }
+#experimente { padding: 0 var(--works-gutter) clamp(30px, 5vw, 58px); }
+#elixier-sort { margin-top: 22px; }
+#elixier-sort img { height: 100%; object-position: left center; }
 .works-mine img { height: 126%; object-position: 90% center; top: -13%; }
 .works-fight img { height: 132%; left: 50%; top: -18%; transform: translateX(-34%); width: auto; }
 .works-info {
