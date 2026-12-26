@@ -38,11 +38,15 @@ async function checkLinks(container, targets) {
     await page.goto(base.href);
     const works = page.locator('#works');
     const experiments = page.locator('#works:has(> #africa:last-child) + #experimente');
-    const slugs = ['arkanoid', 'depthcharge', 'elixier-sort', 'kronenbruch', 'iron-void'];
+    const slugs = ['arkanoid', 'depthcharge', 'kronenbruch', 'iron-void', 'tinctura'];
     const paths = slugs.map(slug => '/works/experimente/' + slug + '/');
     assert.equal(await experiments.locator('li').count(), paths.length);
     assert.equal(await experiments.locator('img, picture, svg').count(), 0);
     await checkLinks(experiments, paths);
+    for (const slug of slugs) {
+      const label = experiments.locator('#' + slug + ' .works-working');
+      assert.deepEqual(await label.allTextContents(), slug === 'tinctura' ? [] : ['(working title)']);
+    }
     assert.doesNotMatch(await page.content(), /five games in progress|while (it is )?in development/i);
     await works.locator('img').evaluateAll(images => Promise.all(images.map(image => {
       image.loading = 'eager';
@@ -69,9 +73,13 @@ async function checkLinks(container, targets) {
       }
     }
 
+    await page.goto(new URL('/works/experimente/elixier-sort/', base).href);
+    await page.waitForURL(new URL('/works/experimente/tinctura/', base).href);
+    assert.equal(await page.title(), 'Tinctura');
+    assert.equal(await page.locator('.brand-watermark').textContent(), 'Tinctura');
     for (const path of paths) {
       await page.goto(new URL(path, base).href);
-      await page.locator(path.includes('elixier-sort') ? '.flask-slot' : 'canvas').first().waitFor({ state: 'attached' });
+      await page.locator(path.includes('tinctura') ? '.flask-slot' : 'canvas').first().waitFor({ state: 'attached' });
       for (const width of [320, 861, 1440]) await checkLayout(page, width);
     }
     for (const [, status, path, ...links] of games) {
