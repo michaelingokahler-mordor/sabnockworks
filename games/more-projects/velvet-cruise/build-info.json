@@ -1,7 +1,7 @@
 {
   "source": "michaelingokahler-mordor/Velvet-Cruise",
   "edition": "demo-e",
-  "release": "2026-12-19-1.0.1-demo-e-CMSt2m4t",
+  "release": "2026-12-26-1.0.2-demo-e-DpKBxqfy",
   "ruleset": "tour2",
   "route": [
     0,
@@ -15,12 +15,12 @@
   "statisticsEnabled": true,
   "contentNotice": true,
   "status": "published",
-  "entry": "releases/2026-12-19-1.0.1-demo-e-CMSt2m4t/_app/index-CMSt2m4t.js",
-  "assetsBase": "releases/2026-12-19-1.0.1-demo-e-CMSt2m4t/",
-  "commit": "27dc432e30f90298d0365800f4e4a62f1bf2c07f",
+  "entry": "releases/2026-12-26-1.0.2-demo-e-DpKBxqfy/_app/index-DpKBxqfy.js",
+  "assetsBase": "releases/2026-12-26-1.0.2-demo-e-DpKBxqfy/",
+  "commit": "5b99d4d8e3983b77b94187c060521905549d1a92",
   "trackedSourceClean": true,
   "statisticsBackend": "shared-game-statistics",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "mapStages": 15,
-  "publishedAt": "2026-12-19T13:28:06+00:00"
+  "publishedAt": "2026-12-26T20:38:06+00:00"
 }
