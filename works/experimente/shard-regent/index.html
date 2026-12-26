@@ -170,6 +170,13 @@
       .title-art img { max-height: 37dvh; object-fit: contain; background: #030509; }
     }
   </style>
+<link rel="stylesheet" href="../language.css">
+<style>
+#modal-menu .modal-card { max-height: 100%; overflow-y: auto; }
+#modal-menu .lang-switch { margin-bottom: 0; }
+#modal-help .justify-between { gap: 12px; }
+#modal-help .justify-between > span:last-child { text-align: right; }
+</style>
 </head>
 <body>
 
@@ -446,27 +453,94 @@
   </div>
 </div>
 
+<script src="../language.js"></script>
 <script>
 (() => {
   'use strict';
+  const lang = gameLanguage("shard-regent", {
+    "Menü": "Menu",
+    "Züge": "Moves",
+    "Punkte:": "Score:",
+    "4 Farben": "4 colours",
+    "Ausführen": "Use hint",
+    "Keine Züge – Feld wird gemischt!": "No moves left – shuffling!",
+    "Tipp": "Hint",
+    "Mischen": "Shuffle",
+    "Große Kristallfelder · Bonus-Kombis · 100 Level": "Crystal boards · Bonus combos · 100 levels",
+    "Spielen (Level 1)": "Play (Level 1)",
+    "Level-Auswahl (100 Level)": "Select level (100 levels)",
+    "Endlos-Modus (10×14)": "Endless mode (10×14)",
+    "Anleitung & Kombi-Übersicht": "How to play & combos",
+    "Kristallkammern": "Crystal chambers",
+    "0 / 100 geschafft · 0 Sterne": "0 / 100 cleared · 0 stars",
+    "Menü & Einstellungen": "Menu & settings",
+    "Level-Karte": "Level map",
+    "Neu starten": "Restart",
+    "Endlos-Modus": "Endless mode",
+    "Kombi-Hilfe": "Combo guide",
+    "Toneffekte": "Sound effects",
+    "Kristallklänge & Explosionen": "Crystal chimes & explosions",
+    "An": "On",
+    "Vibration (Haptik)": "Vibration",
+    "Sanftes Feedback auf dem Handy": "Gentle feedback on your phone",
+    "Auto-Tipp (8 Sek.)": "Auto hint (8 sec)",
+    "Zeigt Hilfe bei Inaktivität": "Show a hint when idle",
+    "Fortschritt löschen": "Clear progress",
+    "Zurücksetzen": "Reset",
+    "Alles löschen?": "Clear all progress?",
+    "Nein": "No",
+    "Ja": "Yes",
+    "Bonus-Kristalle & Kombis": "Bonus crystals & combos",
+    "5–6 Kristalle": "5–6 crystals",
+    "Bombe": "Bomb",
+    "7–8 Kristalle": "7–8 crystals",
+    "5×5 Fläche": "5×5 area",
+    "Prisma": "Prism",
+    "9+ Kristalle": "9+ crystals",
+    "Ganze Farbe": "All of one colour",
+    "Power-up-Kombinationen (2 benachbarte antippen!)": "Tap one of two adjacent power-ups to combine them!",
+    "Kreuz-Laser (1×1)": "Cross laser (1×1)",
+    "↔ + 💣 Laser + Bombe": "↔ + 💣 Laser + Bomb",
+    "Mega-Kreuz (3×3!)": "Mega cross (3×3!)",
+    "💣 + 💣 Bombe + Bombe": "💣 + 💣 Bomb + Bomb",
+    "Mega-Explosion (7×7!)": "Mega blast (7×7!)",
+    "🌈 + ↔ Prisma + Laser": "🌈 + ↔ Prism + Laser",
+    "Farbe → Laser-Gewitter": "One colour → laser storm",
+    "🌈 + 💣 Prisma + Bombe": "🌈 + 💣 Prism + Bomb",
+    "Farbe → Bomben-Serie": "One colour → bomb barrage",
+    "🌈 + 🌈 Prisma + Prisma": "🌈 + 🌈 Prism + Prism",
+    "Total-Nova (Ganzes Feld!)": "Supernova (entire board!)",
+    "Hindernisse": "Obstacles",
+    "Eisplatte (1–2):": "Ice (1–2):",
+    "Unter Kristallen. Bricht beim Sprengen darauf.": "Clear crystals on top of the ice to break it.",
+    "Bruchschiefer / Kiste (1–2):": "Shale / crate (1–2):",
+    "Bricht durch angrenzende Gruppen & Power-ups.": "Clear adjacent groups or use power-ups to break it.",
+    "Runen-Siegelstein:": "Runestone:",
+    "Nur durch Laser, Bombe, Prisma oder Booster!": "Use a laser, bomb, prism or booster to break it.",
+    "Geschafft!": "Cleared!",
+    "Punkte": "Score",
+    "Bestwert": "Best"
+  }, [".title-art", "#modal-menu .modal-card > div:first-child"]);
+  const { pick } = lang;
+
 
   /* =========================================================================
      CONSTANTS & CRYSTAL PALETTE
      ========================================================================= */
   const CRYSTALS = [
-    { id: 0, name: 'Rubin',     base: '#e8324c', light: '#ff758a', dark: '#7c0e20', rim: '#ffc2cc', glow: 'rgba(232,50,76,0.5)' },
-    { id: 1, name: 'Saphir',    base: '#2478f0', light: '#70beff', dark: '#0c3370', rim: '#c4e4ff', glow: 'rgba(36,120,240,0.5)' },
-    { id: 2, name: 'Smaragd',   base: '#1db568', light: '#6bf0aa', dark: '#0a4f2c', rim: '#c2ffe0', glow: 'rgba(29,181,104,0.5)' },
-    { id: 3, name: 'Bernstein', base: '#f2a916', light: '#ffe57a', dark: '#8c5200', rim: '#fff4c2', glow: 'rgba(242,169,22,0.5)' },
+    { id: 0, get name() { return pick('Rubin', 'Ruby'); },     base: '#e8324c', light: '#ff758a', dark: '#7c0e20', rim: '#ffc2cc', glow: 'rgba(232,50,76,0.5)' },
+    { id: 1, get name() { return pick('Saphir', 'Sapphire'); },    base: '#2478f0', light: '#70beff', dark: '#0c3370', rim: '#c4e4ff', glow: 'rgba(36,120,240,0.5)' },
+    { id: 2, get name() { return pick('Smaragd', 'Emerald'); },   base: '#1db568', light: '#6bf0aa', dark: '#0a4f2c', rim: '#c2ffe0', glow: 'rgba(29,181,104,0.5)' },
+    { id: 3, get name() { return pick('Bernstein', 'Amber'); }, base: '#f2a916', light: '#ffe57a', dark: '#8c5200', rim: '#fff4c2', glow: 'rgba(242,169,22,0.5)' },
     { id: 4, name: 'Amethyst',  base: '#9c42f0', light: '#d596ff', dark: '#451178', rim: '#f0dbff', glow: 'rgba(156,66,240,0.5)' }
   ];
 
   const CHAPTERS = [
-    { id: 0, name: 'Obsidian-Kaverne', range: [1, 20],  desc: '10×12 · 4 Farben · Einstieg, Laser, Bombe & Prisma' },
-    { id: 1, name: 'Tiefenglut',       range: [21, 40], desc: '10×12–10×13 · 4–5 Farben · Doppel-Eis & Kisten' },
-    { id: 2, name: 'Frostader',        range: [41, 60], desc: '10×13 · 4–5 Farben · Eis-Felder & Siegelsteine' },
-    { id: 3, name: 'Smaragdschacht',   range: [61, 80], desc: '11×13 · 5 Farben · Große Muster & Kombos' },
-    { id: 4, name: 'Sternenkern',      range: [81, 100],desc: '11×14 · 5 Farben · Epische Meisterkammern' }
+    { id: 0, get name() { return pick('Obsidian-Kaverne', 'Obsidian Cavern'); }, range: [1, 20],  get desc() { return pick('10×12 · 4 Farben · Einstieg, Laser, Bombe & Prisma', '10×12 · 4 colours · Basics, lasers, bombs & prisms'); } },
+    { id: 1, get name() { return pick('Tiefenglut', 'Deep Embers'); },       range: [21, 40], get desc() { return pick('10×12–10×13 · 4–5 Farben · Doppel-Eis & Kisten', '10×12–10×13 · 4–5 colours · Double ice & crates'); } },
+    { id: 2, get name() { return pick('Frostader', 'Frost Vein'); },        range: [41, 60], get desc() { return pick('10×13 · 4–5 Farben · Eis-Felder & Siegelsteine', '10×13 · 4–5 colours · Ice & runestones'); } },
+    { id: 3, get name() { return pick('Smaragdschacht', 'Emerald Shaft'); },   range: [61, 80], get desc() { return pick('11×13 · 5 Farben · Große Muster & Kombos', '11×13 · 5 colours · Large patterns & combos'); } },
+    { id: 4, get name() { return pick('Sternenkern', 'Star Core'); },      range: [81, 100],get desc() { return pick('11×14 · 5 Farben · Epische Meisterkammern', '11×14 · 5 colours · Master chambers'); } }
   ];
 
   const SAVE_KEY = 'kronenbruch_save_v1';
@@ -1161,7 +1235,7 @@
     } else if (special === 'prism') {
       AudioFX.prism();
       spawnRing(r, c, 3.8, '#e8a2ff');
-      if (depth === 0) spawnPopup(x, y, 'PRISMA!', '#f0c4ff', 1.3);
+      if (depth === 0) spawnPopup(x, y, pick('PRISMA!', 'PRISM!'), '#f0c4ff', 1.3);
       shakeMag = Math.max(shakeMag, 6.5);
       for (let rr = 0; rr < state.rows; rr++) {
         for (let cc = 0; cc < state.cols; cc++) {
@@ -1180,7 +1254,7 @@
           triggerPowerup(ch.r, ch.c, ch.special, ch.color, depth + 1, destroyedRef);
         }
         if (depth === 0) {
-          spawnPopup(viewW / 2, viewH * 0.38, `KETTENREAKTION!`, '#f4d284', 1.25);
+          spawnPopup(viewW / 2, viewH * 0.38, pick(`KETTENREAKTION!`, `CHAIN REACTION!`), '#f4d284', 1.25);
         }
       }, 110);
     }
@@ -1198,7 +1272,7 @@
       AudioFX.laser();
       spawnBeam(r, 0, r, state.cols - 1, '#70beff', cellSize * 0.48);
       spawnBeam(0, c, state.rows - 1, c, '#70beff', cellSize * 0.48);
-      spawnPopup(x, y, 'KREUZ-LASER!', '#70beff', 1.3);
+      spawnPopup(x, y, pick('KREUZ-LASER!', 'CROSS LASER!'), '#70beff', 1.3);
       shakeMag = 7;
       for (let cc = 0; cc < state.cols; cc++) damageCell(r, cc, true, destroyedRef, pendingChain);
       for (let rr = 0; rr < state.rows; rr++) damageCell(rr, c, true, destroyedRef, pendingChain);
@@ -1214,12 +1288,12 @@
           for (let rr = 0; rr < state.rows; rr++) damageCell(rr, c + d, true, destroyedRef, pendingChain);
         }
       }
-      spawnPopup(x, y, 'MEGA-KREUZ!', '#ffd27a', 1.4);
+      spawnPopup(x, y, pick('MEGA-KREUZ!', 'MEGA CROSS!'), '#ffd27a', 1.4);
       shakeMag = 11;
     } else if (pair === 'bomb+bomb') {
       AudioFX.bomb();
       spawnRing(r, c, 4.4, '#ff7744');
-      spawnPopup(x, y, 'MEGA-DETONATION!', '#ffae42', 1.4);
+      spawnPopup(x, y, pick('MEGA-DETONATION!', 'MEGA BLAST!'), '#ffae42', 1.4);
       shakeMag = 13;
       for (let rr = r - 3; rr <= r + 3; rr++) {
         for (let cc = c - 3; cc <= c + 3; cc++) damageCell(rr, cc, true, destroyedRef, pendingChain);
@@ -1227,7 +1301,7 @@
     } else if (pair === 'laser+prism') {
       AudioFX.prism();
       const targetColor = sp1 === 'prism' ? color1 : color2;
-      spawnPopup(x, y, 'LASER-GEWITTER!', '#b8e2ff', 1.35);
+      spawnPopup(x, y, pick('LASER-GEWITTER!', 'LASER STORM!'), '#b8e2ff', 1.35);
       shakeMag = 10;
       const targets = [];
       for (let rr = 0; rr < state.rows; rr++) {
@@ -1252,7 +1326,7 @@
     } else if (pair === 'bomb+prism') {
       AudioFX.prism();
       const targetColor = sp1 === 'prism' ? color1 : color2;
-      spawnPopup(x, y, 'BOMBEN-SERIE!', '#ffbe55', 1.35);
+      spawnPopup(x, y, pick('BOMBEN-SERIE!', 'BOMB BARRAGE!'), '#ffbe55', 1.35);
       shakeMag = 11;
       const targets = [];
       for (let rr = 0; rr < state.rows; rr++) {
@@ -1276,7 +1350,7 @@
     } else if (pair === 'prism+prism') {
       AudioFX.prism(); AudioFX.bomb();
       spawnRing(r, c, 9.5, '#f4d284');
-      spawnPopup(viewW / 2, viewH / 2, 'TOTAL-NOVA!', '#fae3ac', 1.65);
+      spawnPopup(viewW / 2, viewH / 2, pick('TOTAL-NOVA!', 'SUPERNOVA!'), '#fae3ac', 1.65);
       shakeMag = 15;
       for (let rr = 0; rr < state.rows; rr++) {
         for (let cc = 0; cc < state.cols; cc++) damageCell(rr, cc, true, destroyedRef, pendingChain);
@@ -1330,10 +1404,10 @@
     for (const g of groups) {
       const n = g.cells.length;
       let sc = n * 10;
-      let reason = `${n}er-Gruppe (${CRYSTALS[g.color].name})`;
-      if (n >= 9) { sc += 320; reason = `${n}er-Gruppe → erzeugt Farb-Prisma!`; }
-      else if (n >= 7) { sc += 240; reason = `${n}er-Gruppe → erzeugt Bombe!`; }
-      else if (n >= 5) { sc += 170; reason = `${n}er-Gruppe → erzeugt Laser!`; }
+      let reason = pick(`${n}er-Gruppe (${CRYSTALS[g.color].name})`, `Group of ${n} (${CRYSTALS[g.color].name})`);
+      if (n >= 9) { sc += 320; reason = pick(`${n}er-Gruppe → erzeugt Farb-Prisma!`, `Group of ${n} → makes a colour prism!`); }
+      else if (n >= 7) { sc += 240; reason = pick(`${n}er-Gruppe → erzeugt Bombe!`, `Group of ${n} → makes a bomb!`); }
+      else if (n >= 5) { sc += 170; reason = pick(`${n}er-Gruppe → erzeugt Laser!`, `Group of ${n} → makes a laser!`); }
 
       let iceHits = 0, crateHits = 0;
       for (const [rr, cc] of g.cells) {
@@ -1348,9 +1422,9 @@
       if (goalColors.has(g.color)) sc += n * 8;
       if (n < 5 && (iceHits > 0 || crateHits > 0)) {
         const parts = [];
-        if (iceHits > 0) parts.push(`${iceHits}× Eis`);
-        if (crateHits > 0) parts.push(`Kiste`);
-        reason = `Trifft ${parts.join(' + ')} (${n}× ${CRYSTALS[g.color].name})`;
+        if (iceHits > 0) parts.push(pick(`${iceHits}× Eis`, `${iceHits}× ice`));
+        if (crateHits > 0) parts.push(pick(`Kiste`, `crate`));
+        reason = pick(`Trifft ${parts.join(' + ')} (${n}× ${CRYSTALS[g.color].name})`, `Hits ${parts.join(' + ')} (${n}× ${CRYSTALS[g.color].name})`);
       }
 
       if (!bestGrp || sc > bestGrp.score) {
@@ -1365,9 +1439,9 @@
         const cell = state.grid[r][c];
         if (!cell || !cell.special || cell.obstacle) continue;
         let sc = cell.special === 'prism' ? 210 : cell.special === 'bomb' ? 185 : 150;
-        const name = cell.special === 'prism' ? 'Prisma' : cell.special === 'bomb' ? 'Bombe' : 'Laser';
+        const name = cell.special === 'prism' ? pick('Prisma', 'Prism') : cell.special === 'bomb' ? pick('Bombe', 'Bomb') : 'Laser';
         if (!bestSpecial || sc > bestSpecial.score) {
-          bestSpecial = { score: sc, cells: [[r, c]], r, c, type: 'special', reason: `${name} zünden für starke Räumung!` };
+          bestSpecial = { score: sc, cells: [[r, c]], r, c, type: 'special', reason: pick(`${name} zünden für starke Räumung!`, `Activate the ${name} to clear a large area!`) };
         }
       }
     }
@@ -1378,12 +1452,12 @@
 
   function comboLabel(a, b) {
     const p = [a, b].map(s => (s === 'hlaser' || s === 'vlaser') ? 'laser' : s).sort().join('+');
-    if (p === 'prism+prism') return 'Kombi: Prisma + Prisma (Total-Nova!)';
-    if (p === 'bomb+prism') return 'Kombi: Prisma + Bombe (Bomben-Serie!)';
-    if (p === 'laser+prism') return 'Kombi: Prisma + Laser (Laser-Gewitter!)';
-    if (p === 'bomb+bomb') return 'Kombi: Bombe + Bombe (7×7 Explosion!)';
-    if (p === 'bomb+laser') return 'Kombi: Laser + Bombe (3×3 Mega-Kreuz!)';
-    return 'Kombi: Laser + Laser (Kreuz-Laser!)';
+    if (p === 'prism+prism') return pick('Kombi: Prisma + Prisma (Total-Nova!)', 'Combo: Prism + Prism (supernova!)');
+    if (p === 'bomb+prism') return pick('Kombi: Prisma + Bombe (Bomben-Serie!)', 'Combo: Prism + Bomb (bomb barrage!)');
+    if (p === 'laser+prism') return pick('Kombi: Prisma + Laser (Laser-Gewitter!)', 'Combo: Prism + Laser (laser storm!)');
+    if (p === 'bomb+bomb') return pick('Kombi: Bombe + Bombe (7×7 Explosion!)', 'Combo: Bomb + Bomb (7×7 blast!)');
+    if (p === 'bomb+laser') return pick('Kombi: Laser + Bombe (3×3 Mega-Kreuz!)', 'Combo: Laser + Bomb (3×3 mega cross!)');
+    return pick('Kombi: Laser + Laser (Kreuz-Laser!)', 'Combo: Laser + Laser (cross laser!)');
   }
 
   function showHint(isAuto = false) {
@@ -1471,7 +1545,7 @@
 
     if (spawnSpecial) {
       state.grid[r][c] = makeCell(col, spawnSpecial, null, 0, 0);
-      const label = spawnSpecial === 'prism' ? 'PRISMA!' : spawnSpecial === 'bomb' ? 'BOMBE!' : 'LASER!';
+      const label = spawnSpecial === 'prism' ? pick('PRISMA!', 'PRISM!') : spawnSpecial === 'bomb' ? pick('BOMBE!', 'BOMB!') : 'LASER!';
       const p = cellCenter(r, c);
       spawnPopup(p.x, p.y, label, '#fae3ac', 1.25);
       vibrate(22);
@@ -1524,7 +1598,7 @@
           state.movesLeft += 12;
           state.targetScore += 4500;
           state.goals[0].target = state.targetScore;
-          spawnPopup(viewW / 2, viewH * 0.4, `WELLE ${state.endlessWave}! +12 ZÜGE`, '#f4d284', 1.3);
+          spawnPopup(viewW / 2, viewH * 0.4, pick(`WELLE ${state.endlessWave}! +12 ZÜGE`, `WAVE ${state.endlessWave}! +12 MOVES`), '#f4d284', 1.3);
           AudioFX.victory();
           state.busy = false;
           updateHUD();
@@ -1626,20 +1700,20 @@
         if (stars === 3 || save.winsSinceBooster >= 3) {
           save.winsSinceBooster = 0;
           const keys = ['hammer', 'hlaser', 'vlaser', 'shuffle'];
-          const pick = keys[Math.floor(Math.random() * keys.length)];
-          save.boosters[pick]++;
-          const names = { hammer: 'Hammer', hlaser: 'H-Laser', vlaser: 'V-Laser', shuffle: 'Mischen' };
-          elReward.textContent = `🎁 +1 Booster: ${names[pick]}!`;
+          const reward = keys[Math.floor(Math.random() * keys.length)];
+          save.boosters[reward]++;
+          const names = { hammer: 'Hammer', hlaser: 'H-Laser', vlaser: 'V-Laser', shuffle: pick('Mischen', 'Shuffle') };
+          elReward.textContent = `🎁 +1 Booster: ${names[reward]}!`;
           elReward.classList.remove('hidden');
         }
         persistSave();
       }
-      elTitle.textContent = 'Kammer gemeistert!';
-      elSub.textContent = `Fantastisch gelöst mit ${state.score} Punkten.`;
+      elTitle.textContent = pick('Kammer gemeistert!', 'Chamber cleared!');
+      elSub.textContent = pick(`Fantastisch gelöst mit ${state.score} Punkten.`, `Well played! You scored ${state.score} points.`);
     } else {
       AudioFX.thud();
-      elTitle.textContent = 'Keine Züge mehr!';
-      elSub.textContent = state.isEndless ? `Endlos-Welle ${state.endlessWave} erreicht!` : 'Knapp daneben – nochmal probieren?';
+      elTitle.textContent = pick('Keine Züge mehr!', 'Out of moves!');
+      elSub.textContent = state.isEndless ? pick(`Endlos-Welle ${state.endlessWave} erreicht!`, `You reached wave ${state.endlessWave} in endless mode!`) : pick('Knapp daneben – nochmal probieren?', 'So close! Try again?');
       if (state.isEndless && state.score > save.endlessBest) {
         save.endlessBest = state.score;
         persistSave();
@@ -1656,13 +1730,13 @@
     if (won) {
       const nextBtn = document.createElement('button');
       nextBtn.className = 'brass-btn rounded-xl py-2.5 text-[13px] font-extrabold';
-      nextBtn.textContent = state.levelNum < 100 ? `Level ${state.levelNum + 1} starten` : 'Nochmal spielen';
+      nextBtn.textContent = state.levelNum < 100 ? pick(`Level ${state.levelNum + 1} starten`, `Start level ${state.levelNum + 1}`) : pick('Nochmal spielen', 'Play again');
       nextBtn.onclick = () => { modal.classList.add('hidden'); loadLevel(Math.min(100, state.levelNum + 1), false); };
       elBtns.appendChild(nextBtn);
     } else if (!state.secondChanceUsed) {
       const plusBtn = document.createElement('button');
       plusBtn.className = 'brass-btn rounded-xl py-2.5 text-[13px] font-extrabold';
-      plusBtn.textContent = '+5 Züge? (Gratis weiter)';
+      plusBtn.textContent = pick('+5 Züge? (Gratis weiter)', 'Continue with 5 free moves');
       plusBtn.onclick = () => {
         state.secondChanceUsed = true;
         state.movesLeft = 5;
@@ -1677,11 +1751,11 @@
     row.className = 'grid grid-cols-2 gap-2';
     const retryBtn = document.createElement('button');
     retryBtn.className = 'stone-btn rounded-xl py-2 text-[12px] font-bold';
-    retryBtn.textContent = 'Nochmal';
+    retryBtn.textContent = pick('Nochmal', 'Retry');
     retryBtn.onclick = () => { modal.classList.add('hidden'); loadLevel(state.levelNum || 1, state.isEndless); };
     const mapBtn = document.createElement('button');
     mapBtn.className = 'stone-btn rounded-xl py-2 text-[12px] font-bold';
-    mapBtn.textContent = 'Level-Karte';
+    mapBtn.textContent = pick('Level-Karte', 'Level map');
     mapBtn.onclick = () => { modal.classList.add('hidden'); openLevelsModal(); };
     row.appendChild(retryBtn); row.appendChild(mapBtn);
     elBtns.appendChild(row);
@@ -1701,8 +1775,8 @@
   }
 
   function updateHUD() {
-    document.getElementById('hud-level').textContent = state.isEndless ? `Endlos W${state.endlessWave}` : `Lvl ${state.levelNum}`;
-    document.getElementById('hud-dims').textContent = `${state.cols}×${state.rows} · ${state.numColors}F`;
+    document.getElementById('hud-level').textContent = state.isEndless ? pick(`Endlos W${state.endlessWave}`, `Endless W${state.endlessWave}`) : `Lvl ${state.levelNum}`;
+    document.getElementById('hud-dims').textContent = pick(`${state.cols}×${state.rows} · ${state.numColors}F`, `${state.cols}×${state.rows} · ${state.numColors}C`);
     document.getElementById('hud-score').textContent = state.score;
 
     const elMoves = document.getElementById('hud-moves');
@@ -1744,12 +1818,12 @@
     const elEC = document.getElementById('btn-endless-colors');
     if (state.isEndless) {
       elEC.classList.remove('hidden');
-      elEC.textContent = `${state.numColors} Farben`;
+      elEC.textContent = pick(`${state.numColors} Farben`, `${state.numColors} colours`);
     } else {
       elEC.classList.add('hidden');
     }
 
-    document.getElementById('btn-start-play').textContent = `Spielen (Level ${save.currentLevel || 1})`;
+    document.getElementById('btn-start-play').textContent = pick(`Spielen (Level ${save.currentLevel || 1})`, `Play (Level ${save.currentLevel || 1})`);
   }
 
   /* =========================================================================
@@ -2088,7 +2162,7 @@
       if (s > 0) cleared++;
       totalStars += s;
     }
-    document.getElementById('levels-summary').textContent = `${cleared} / 100 geschafft · ${totalStars} Sterne`;
+    document.getElementById('levels-summary').textContent = pick(`${cleared} / 100 geschafft · ${totalStars} Sterne`, `${cleared} / 100 cleared · ${totalStars} stars`);
     const tabs = document.getElementById('chapter-tabs');
     tabs.innerHTML = '';
     CHAPTERS.forEach((ch, idx) => {
@@ -2120,9 +2194,9 @@
   }
 
   function syncSettingsUI() {
-    document.getElementById('opt-sound').textContent = save.settings.sound ? 'An' : 'Aus';
-    document.getElementById('opt-haptic').textContent = save.settings.haptic ? 'An' : 'Aus';
-    document.getElementById('opt-autohint').textContent = save.settings.autoHint ? 'An' : 'Aus';
+    document.getElementById('opt-sound').textContent = save.settings.sound ? pick('An', 'On') : pick('Aus', 'Off');
+    document.getElementById('opt-haptic').textContent = save.settings.haptic ? pick('An', 'On') : pick('Aus', 'Off');
+    document.getElementById('opt-autohint').textContent = save.settings.autoHint ? pick('An', 'On') : pick('Aus', 'Off');
     AudioFX.enabled = save.settings.sound;
   }
 
@@ -2212,6 +2286,11 @@
     loadLevel(save.currentLevel || 1, false);
     requestAnimationFrame(loop);
   });
+  lang.refresh = () => {
+    syncSettingsUI();
+    updateHUD();
+    if (state.hintMove) showHint(true);
+  };
 })();
 </script>
 </body>

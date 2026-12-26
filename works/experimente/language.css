@@ -1,0 +1,31 @@
+.lang-switch {
+  display: flex;
+  width: fit-content;
+  margin: 8px auto 12px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid #dcb87580;
+  background: #171410ed;
+  box-shadow: 0 3px 10px #0005;
+  pointer-events: auto;
+}
+.lang-switch .lang-opt {
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: #decdb1;
+  font: 700 12px/1.2 system-ui, sans-serif;
+  letter-spacing: .06em;
+  min-width: 46px;
+  min-height: 32px;
+  padding: 5px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lang-switch .lang-opt.active {
+  background: linear-gradient(#f2c774, #c9923a);
+  color: #19130c;
+}
+.lang-switch .lang-opt:focus-visible { outline: 2px solid white; }
+.title-art:has(+ .lang-switch) { margin-bottom: 0; }

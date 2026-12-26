@@ -555,6 +555,7 @@
       .title-art img { max-height: 37dvh; object-fit: contain; background: #030509; }
     }
   </style>
+<link rel="stylesheet" href="../language.css">
 </head>
 <body>
 <div id="app">
@@ -697,9 +698,35 @@
   </div>
 </div>
 
+<script src="../language.js"></script>
 <script>
 (() => {
   'use strict';
+  const lang = gameLanguage("zevora", {
+    "PUNKTE": "SCORE",
+    "HIGHSCORE": "HIGH SCORE",
+    "HIGHSCORE:": "HIGH SCORE:",
+    "RUNDE": "ROUND",
+    "HIER WISCHEN": "SWIPE HERE",
+    "FEUER": "FIRE",
+    "PROZEDURAL · ARCADE EDITION": "PROCEDURAL · ARCADE EDITION",
+    "SPIELEN": "PLAY",
+    "Auf der Leiste wischen oder mit Maus und Pfeiltasten steuern. Leertaste zum Starten und Feuern.": "Swipe the bar or use the mouse or arrow keys. Press Space to launch or fire.",
+    "ORIGINALE 7 KAPSELN": "THE SEVEN CAPSULES",
+    "JEDE EINGESAMMELTE KAPSEL: +1.000 PUNKTE": "EACH CAPSULE: +1,000 POINTS",
+    "ZURÜCK": "BACK",
+    "WEITER": "RESUME",
+    "TON AN/AUS": "SOUND ON/OFF",
+    "NEUES SPIEL": "NEW GAME",
+    "NEUER REKORD!": "NEW HIGH SCORE!",
+    "NOCHMAL SPIELEN": "PLAY AGAIN",
+    "HAUPTMENÜ": "MAIN MENU",
+    "Ton an/aus": "Toggle sound",
+    "Verbleibende Leben": "Lives left",
+    "Steuerungsfeld für Vaus": "Paddle controls"
+  }, [".title-art", "#overlay-pause h2"]);
+  const { pick } = lang;
+
 
   /* =====================================================================
    * 1. KONSTANTEN & AUTHENTISCHE 1986ER ARKANOID-DATEN
@@ -743,13 +770,13 @@
 
   // Alle 7 originalen Power-Up-Kapseln (1986 Taito Arkanoid)
   const CAPSULES = {
-    S: { code: 'S', label: 'SLOW',       color: '#ff8d1a', hi: '#ffd08a', lo: '#9e4700', desc: 'Verlangsamt alle Bälle sofort deutlich.' },
-    C: { code: 'C', label: 'CATCH',      color: '#4de03f', hi: '#b5ffab', lo: '#1c7a16', desc: 'Magnetisches Fangen & gezieltes Abfeuern.' },
-    E: { code: 'E', label: 'EXPAND',     color: '#2d7dff', hi: '#9cc2ff', lo: '#0d3c99', desc: 'Verbreitert den Vaus-Schläger (ca. 1,55×).' },
-    D: { code: 'D', label: 'DISRUPTION', color: '#26d7ff', hi: '#b2f3ff', lo: '#087294', desc: 'Teilt den Ball in 3 gleichzeitige Bälle.' },
-    L: { code: 'L', label: 'LASER',      color: '#f2303e', hi: '#ffa1a8', lo: '#8f0a14', desc: 'Rüstet Zwillingslaser auf dem Vaus aus.' },
-    B: { code: 'B', label: 'BREAK',      color: '#f042cf', hi: '#ffa8ee', lo: '#8f0f78', desc: 'Öffnet das Warp-Tor rechts (+10.000 Pkt.).' },
-    P: { code: 'P', label: 'PLAYER',     color: '#9aa7ba', hi: '#eef4ff', lo: '#485466', desc: 'Seltenes Extraleben (1UP!).' }
+    S: { code: 'S', label: 'SLOW',       color: '#ff8d1a', hi: '#ffd08a', lo: '#9e4700', get desc() { return pick('Verlangsamt alle Bälle sofort deutlich.', 'Instantly slows all balls.'); } },
+    C: { code: 'C', label: 'CATCH',      color: '#4de03f', hi: '#b5ffab', lo: '#1c7a16', get desc() { return pick('Magnetisches Fangen & gezieltes Abfeuern.', 'Catch the ball and aim before releasing it.'); } },
+    E: { code: 'E', label: 'EXPAND',     color: '#2d7dff', hi: '#9cc2ff', lo: '#0d3c99', get desc() { return pick('Verbreitert den Vaus-Schläger (ca. 1,55×).', 'Widens the paddle by about 55%.'); } },
+    D: { code: 'D', label: 'DISRUPTION', color: '#26d7ff', hi: '#b2f3ff', lo: '#087294', get desc() { return pick('Teilt den Ball in 3 gleichzeitige Bälle.', 'Splits one ball into three.'); } },
+    L: { code: 'L', label: 'LASER',      color: '#f2303e', hi: '#ffa1a8', lo: '#8f0a14', get desc() { return pick('Rüstet Zwillingslaser auf dem Vaus aus.', 'Equips the paddle with twin lasers.'); } },
+    B: { code: 'B', label: 'BREAK',      color: '#f042cf', hi: '#ffa8ee', lo: '#8f0f78', get desc() { return pick('Öffnet das Warp-Tor rechts (+10.000 Pkt.).', 'Opens the warp gate on the right (+10,000 points).'); } },
+    P: { code: 'P', label: 'PLAYER',     color: '#9aa7ba', hi: '#eef4ff', lo: '#485466', get desc() { return pick('Seltenes Extraleben (1UP!).', 'Grants a rare extra life (1UP!).'); } }
   };
 
   // Dezente Hintergrund-Farbwelten pro Runde
@@ -1176,15 +1203,19 @@
 
   // Extras-Legende befüllen
   const legendList = document.getElementById('legend-list');
-  Object.values(CAPSULES).forEach(cap => {
-    const row = document.createElement('div');
-    row.className = 'legend-item';
-    row.innerHTML = `
-      <span class="cap-pill" style="background:linear-gradient(180deg, ${cap.hi} 0%, ${cap.color} 45%, ${cap.lo} 100%)">${cap.code}</span>
-      <div class="legend-text"><strong>${cap.label}</strong> — ${cap.desc}</div>
-    `;
-    legendList.appendChild(row);
-  });
+  function renderLegend() {
+    legendList.replaceChildren();
+    Object.values(CAPSULES).forEach(cap => {
+      const row = document.createElement('div');
+      row.className = 'legend-item';
+      row.innerHTML = `
+        <span class="cap-pill" style="background:linear-gradient(180deg, ${cap.hi} 0%, ${cap.color} 45%, ${cap.lo} 100%)">${cap.code}</span>
+        <div class="legend-text"><strong>${cap.label}</strong> — ${cap.desc}</div>
+      `;
+      legendList.appendChild(row);
+    });
+  }
+  renderLegend();
 
   function updateMuteIcon() {
     ui.soundOn.style.display = sfx.muted ? 'none' : 'block';
@@ -1192,12 +1223,18 @@
   }
   updateMuteIcon();
 
+  const patterns = {
+    BASTION: 'BASTION', DIAGONALE: 'DIAGONAL', PYRAMIDE: 'PYRAMID',
+    FESTUNG: 'FORTRESS', ZWILLINGSTÜRME: 'TWIN TOWERS',
+    SCHACHBRETT: 'CHECKERBOARD', WELLEN: 'WAVES', STUFEN: 'STEPS'
+  };
+
   function pad6(n) { return String(Math.floor(n)).padStart(6, '0'); }
 
   function updateHUD() {
     ui.score.textContent = pad6(state.score);
     ui.high.textContent = pad6(state.high);
-    ui.startHigh.textContent = state.high.toLocaleString('de-DE');
+    ui.startHigh.textContent = state.high.toLocaleString(pick('de-DE', 'en-US'));
     ui.round.textContent = state.round;
 
     // Leben als Mini-Vaus-Icons
@@ -1235,13 +1272,13 @@
     if (showLaser) {
       actionGroup.classList.remove('hidden');
       btnAction.className = 'dock-btn fire';
-      btnAction.textContent = 'FEUER';
+      btnAction.textContent = pick('FEUER', 'FIRE');
       btnAuto.style.display = 'inline-flex';
       btnAuto.classList.toggle('on', state.paddle.autoFire);
     } else if (showCatch) {
       actionGroup.classList.remove('hidden');
       btnAction.className = 'dock-btn release';
-      btnAction.textContent = 'LÖSEN';
+      btnAction.textContent = pick('LÖSEN', 'RELEASE');
       btnAuto.style.display = 'none';
     } else {
       actionGroup.classList.add('hidden');
@@ -1591,7 +1628,7 @@
     if (state.bricksRemaining <= 0) {
       state.mode = 'ROUND_CLEAR';
       state.roundClearTimer = 1.65;
-      addScore(1000, LOGICAL_W / 2, PLAY_Y + PLAY_H * 0.48, 'RUNDE KLAR! +1000', '#6be7ff');
+      addScore(1000, LOGICAL_W / 2, PLAY_Y + PLAY_H * 0.48, pick('RUNDE KLAR! +1000', 'ROUND CLEAR! +1000'), '#6be7ff');
       sfx.roundClear();
     }
   }
@@ -1906,8 +1943,8 @@
       if (state.lives <= 0) {
         state.mode = 'GAMEOVER';
         sfx.gameOver();
-        ui.goScore.textContent = state.score.toLocaleString('de-DE');
-        ui.goHigh.textContent = state.high.toLocaleString('de-DE');
+        ui.goScore.textContent = state.score.toLocaleString(pick('de-DE', 'en-US'));
+        ui.goHigh.textContent = state.high.toLocaleString(pick('de-DE', 'en-US'));
         ui.goRound.textContent = state.round;
         ui.goSeed.textContent = state.level.seed;
         ui.goRecord.style.display = state.newRecord ? 'inline-block' : 'none';
@@ -2292,10 +2329,10 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px ui-monospace, monospace';
-    ctx.fillText(`RUNDE ${state.round} — BEREIT!`, LOGICAL_W / 2, cy - 7);
+    ctx.fillText(pick(`RUNDE ${state.round} — BEREIT!`, `ROUND ${state.round} — READY!`), LOGICAL_W / 2, cy - 7);
     ctx.fillStyle = '#6be7ff';
     ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.fillText(`${state.level.archetype} · SEED ${state.level.seed}`, LOGICAL_W / 2, cy + 15);
+    ctx.fillText(`${lang.en ? patterns[state.level.archetype] : state.level.archetype} · SEED ${state.level.seed}`, LOGICAL_W / 2, cy + 15);
     ctx.restore();
   }
 
@@ -2408,6 +2445,7 @@
     if (state.mode !== 'PAUSED') return;
     state.mode = 'PLAYING';
     overlays.pause.classList.add('hidden');
+    updateHUD();
     lastTs = performance.now();
   }
 
@@ -2469,6 +2507,10 @@
     resizeCanvas();
     updateHUD();
     requestAnimationFrame(loop);
+  };
+  lang.refresh = () => {
+    renderLegend();
+    updateHUD();
   };
 })();
 </script>

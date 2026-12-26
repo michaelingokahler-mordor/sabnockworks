@@ -89,6 +89,14 @@ async function checkLinks(container, targets) {
       const logo = page.getByRole('img', { name, exact: true });
       await logo.evaluate(img => img.decode());
       assert.ok(await logo.isVisible());
+      const start = page.locator('#btn-start-play, #btnStart, #btn-play, #btn-start').first();
+      for (const [locale, label] of [['de', /spielen|einsatz starten/i], ['en', /play|start mission/i]]) {
+        await page.locator('.lang-opt[data-lang="' + locale + '"]:visible').first().click();
+        assert.match(await start.innerText(), label);
+        await page.reload();
+        assert.equal(await page.locator('html').getAttribute('lang'), locale);
+        assert.match(await start.innerText(), label);
+      }
       for (const width of [320, 861, 1440]) await checkLayout(page, width);
     }
     for (const [, status, path, ...links] of games) {

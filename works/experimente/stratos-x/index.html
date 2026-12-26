@@ -509,6 +509,15 @@
       #overlay-start .ov-hint { display: none; }
     }
   </style>
+<link rel="stylesheet" href="../language.css">
+<style>
+#overlay-start .lang-switch { margin: 0 auto 6px; }
+#overlay-start .title-art { width: min(100%, 88dvh, 760px); }
+#overlay-start .ov-card { max-height: 100%; overflow-y: auto; }
+@media (max-height: 370px), (orientation: portrait) {
+  #overlay-start .title-art { width: min(100%, 70dvh); }
+}
+</style>
 </head>
 <body class="mode-rand">
 
@@ -622,9 +631,32 @@
   <button id="btn-play-anyway" class="ov-btn secondary" type="button">Trotzdem spielen</button>
 </div>
 
+<script src="../language.js"></script>
 <script>
 (() => {
   'use strict';
+  const lang = gameLanguage("stratos-x", {
+    "PUNKTE": "SCORE",
+    "SEK": "SEC",
+    "RAND": "EDGE",
+    "TON": "SOUND",
+    "LENK": "MOVE",
+    "SPIELEN": "PLAY",
+    "BEST:": "BEST:",
+    "WEITER": "RESUME",
+    "NEU": "RESTART",
+    "BEREIT?": "READY?",
+    "NEUER REKORD!": "NEW HIGH SCORE!",
+    "SEKTOR 1-1": "SECTOR 1-1",
+    "NOCHMAL": "RETRY",
+    "VORNE": "FRONT",
+    "HALTEN: LADEN": "HOLD TO CHARGE",
+    "Bitte Handy ins Querformat drehen": "Rotate your phone to landscape",
+    "Für maximale Größe & Rand-Steuerung im Querformat spielen.": "Play in landscape for a larger view and edge controls.",
+    "Trotzdem spielen": "Play anyway"
+  }, [".title-art", "#overlay-pause .title-main", "#btn-play-anyway"]);
+  const { pick } = lang;
+
 
   // =========================================================
   // ZOOMED-IN VIRTUAL RESOLUTION (ZERO BLACK BARS)
@@ -1578,17 +1610,22 @@
     try { localStorage.setItem(MODE_KEY, m); } catch (_) {}
     document.body.classList.toggle('mode-rand', m === 'rand');
     document.body.classList.toggle('mode-ghost', m === 'ghost');
-    ui.btnMode.textContent = m === 'rand' ? 'RAND' : 'GHOST';
-    ui.startHint.textContent = m === 'rand'
-      ? 'Links steuern · Rechts BEAM halten / POD'
-      : 'Links 60% Drag-Touch · Rechts 40% BEAM';
+    renderControlLabels();
     setTimeout(resizeCanvas, 20);
+  }
+  function renderControlLabels() {
+    const m = controlMode;
+    ui.btnMode.textContent = m === 'rand' ? pick('RAND', 'EDGE') : 'GHOST';
+    ui.startHint.textContent = m === 'rand'
+      ? pick('Links steuern · Rechts BEAM halten / POD', 'Steer on the left · Hold BEAM or tap POD on the right')
+      : pick('Links 60% Drag-Touch · Rechts 40% BEAM', 'Drag on the left 60% · Hold right 40% for BEAM');
+    ui.btnMute.textContent = muted ? pick('AUS', 'OFF') : pick('TON', 'SOUND');
   }
   function toggleAuto() { autoFire = !autoFire; ui.btnAuto.classList.toggle('active', autoFire); }
   function toggleMute() {
     audio.init(); audio.setMute(!muted);
     ui.btnMute.classList.toggle('muted', muted);
-    ui.btnMute.textContent = muted ? 'AUS' : 'TON';
+    renderControlLabels();
   }
   function togglePause() {
     if (state === 'playing') { state = 'paused'; audio.stopCharge(); ui.ovPause.classList.remove('hidden'); }
@@ -1624,7 +1661,7 @@
     ui.pwr.M.className = 'pwr-badge' + (player.hasMissile ? ' on-M' : '');
     const docked = pod.mode === 'front' || pod.mode === 'back';
     ui.podLed.classList.toggle('free', !docked);
-    ui.podStateTxt.textContent = docked ? (pod.mode === 'front' ? 'VORNE' : 'HINTEN') : 'FREI';
+    ui.podStateTxt.textContent = docked ? (pod.mode === 'front' ? pick('VORNE', 'FRONT') : pick('HINTEN', 'REAR')) : pick('FREI', 'FREE');
   }
 
   // =========================================================
@@ -1730,7 +1767,7 @@
       state = 'gameover';
       ui.overScore.textContent = fmt(score);
       ui.overHiMsg.style.display = newHigh ? 'block' : 'none';
-      ui.overSec.textContent = `SEKTOR ${loop}-${sector}`;
+      ui.overSec.textContent = pick(`SEKTOR ${loop}-${sector}`, `SECTOR ${loop}-${sector}`);
       ui.ovOver.classList.remove('hidden');
     }
     updateHUD();
@@ -2109,6 +2146,10 @@
   resizeCanvas();
   lastTime = performance.now();
   requestAnimationFrame(frame);
+  lang.refresh = () => {
+    renderControlLabels();
+    updateHUD();
+  };
 })();
 </script>
 </body>
