@@ -19,7 +19,8 @@ concurrency: sabnock-site-monitor
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Two batches of downloads can each need 3 x 60s plus 30s and 60s backoff.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -33,13 +34,15 @@ jobs:
           path: ${{ runner.temp }}/sabnock-status.json
           key: site-monitor-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: site-monitor-v1-
+      - name: Test timeout and retry rules
+        run: python3 .github/site-monitor/test_check.py
       - name: Check HTTPS, redirects, games, downloads and certificates
         id: probes
         env:
           TZ: Europe/Berlin
         run: python3 .github/site-monitor/check.py
       - name: Open, update or close the public incident
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && steps.probes.outcome != 'skipped' && github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/site-monitor/incident.py

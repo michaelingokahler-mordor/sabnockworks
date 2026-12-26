@@ -14,6 +14,7 @@ HOST = 'sabnockworks.com'
 ROOT = 'https://' + HOST + '/'
 STATE = Path(os.environ.get('RUNNER_TEMP', Path(__file__).parent)) / 'sabnock-status.json'
 TLS = ssl.create_default_context()
+DOWNLOAD_TIMEOUTS = {'pdf': 30, 'mp3': 45, 'zip': 60}
 PAGES = [
     '', 'games/emerald-hollows/', 'games/velvet-cruise/', 'games/routes-of-africa/',
     'games/war-of-the-wizards/', 'games/war-of-the-wizards/demo/',
@@ -46,8 +47,12 @@ def expiry(host):
 
 def probe(url, kind):
     u = urlsplit(url)
-    conn = (http.client.HTTPSConnection(u.hostname, timeout=15, context=TLS)
-            if u.scheme == 'https' else http.client.HTTPConnection(u.hostname, timeout=15))
+    timeout = 15
+    if kind == 'file':
+        ext = u.path.rsplit('.', 1)[-1].lower()
+        timeout = DOWNLOAD_TIMEOUTS[ext]
+    conn = (http.client.HTTPSConnection(u.hostname, timeout=timeout, context=TLS)
+            if u.scheme == 'https' else http.client.HTTPConnection(u.hostname, timeout=timeout))
     try:
         headers = {'User-Agent': 'SabnockWorks-Availability/1.0', 'Cache-Control': 'no-cache'}
         if kind == 'file':
@@ -69,7 +74,6 @@ def probe(url, kind):
             if res.status not in (200, 206):
                 raise ValueError(status)
             data = res.read(128)
-            ext = u.path.rsplit('.', 1)[-1]
             valid = {'pdf': data.startswith(b'%PDF-'), 'zip': data.startswith(b'PK\x03\x04'),
                      'mp3': data.startswith(b'ID3') or (len(data)>1 and data[0]==255 and data[1]&224==224)}
             if len(data) != 128 or not valid[ext]:
@@ -77,6 +81,19 @@ def probe(url, kind):
         return status
     finally:
         conn.close()
+
+
+def with_retries(download, fn, *args):
+    # Only consecutive download timeouts qualify for a third attempt.
+    for attempt in range(3):
+        try:
+            return fn(*args)
+        except Exception as exc:
+            download = download and isinstance(exc, TimeoutError)
+            delays = (30, 60) if download else (20,)
+            if attempt >= len(delays):
+                raise
+            time.sleep(delays[attempt])
 
 
 def threshold(seconds):
@@ -124,22 +141,19 @@ def run():
     for host in [HOST, 'www.'+HOST]:
         jobs['TLS '+host] = (expiry, host)
     results, issues = {}, {}
-    pending = jobs
-    for attempt in range(2):
-        if attempt:
-            time.sleep(20)
-        with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            futures = {pool.submit(fn,*args):k for k,(fn,*args) in pending.items()}
-            pending = {}
-            for f,k in futures.items():
-                try:
-                    results[k] = f.result()
-                except Exception as exc:
-                    if attempt:
-                        issues[k] = str(exc) or type(exc).__name__
-                    pending[k] = jobs[k]
-        if not pending:
-            break
+    # Slow downloads must not occupy the workers for pages, redirects and TLS.
+    with concurrent.futures.ThreadPoolExecutor(4) as regular, concurrent.futures.ThreadPoolExecutor(5) as files:
+        futures = {}
+        for key, job in jobs.items():
+            download = TARGETS.get(key) == 'file'
+            pool = files if download else regular
+            futures[pool.submit(with_retries, download, *job)] = key
+        for future in concurrent.futures.as_completed(futures):
+            key = futures[future]
+            try:
+                results[key] = future.result()
+            except Exception as exc:
+                issues[key] = str(exc) or type(exc).__name__
     now = time.time()
     certs = {}
     for k,end in results.items():
