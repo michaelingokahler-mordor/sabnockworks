@@ -9,7 +9,6 @@ const games = [
   ['wizards', 'Released', '/games/war-of-the-wizards/', '/games/war-of-the-wizards/demo/', store + 'war-of-the-wizards'],
   ['emerald-hollows', 'Free to play', '/games/emerald-hollows/', '/games/more-projects/emerald-hollows/'],
   ['international-kumite', 'Public beta', store + 'international-kumite'],
-  ['elixier-sort', 'Mobile puzzle', '/works/experimente/elixier-sort/'],
   ['lathmar', 'Closed alpha', 'https://lathmar.de/'],
   ['africa', 'In planning', '/games/routes-of-africa/'],
 ];
@@ -38,6 +37,12 @@ async function checkLinks(container, targets) {
       ? route.continue() : route.fulfill({ status: 204 }));
     await page.goto(base.href);
     const works = page.locator('#works');
+    const experiments = page.locator('#works:has(> #africa:last-child) + #experimente');
+    const slugs = ['arkanoid', 'depthcharge', 'elixier-sort', 'kronenbruch', 'iron-void'];
+    const paths = slugs.map(slug => '/works/experimente/' + slug + '/');
+    assert.equal(await experiments.locator('li').count(), paths.length);
+    assert.equal(await experiments.locator('img, picture, svg').count(), 0);
+    await checkLinks(experiments, paths);
     assert.doesNotMatch(await page.content(), /five games in progress|while (it is )?in development/i);
     await works.locator('img').evaluateAll(images => Promise.all(images.map(image => {
       image.loading = 'eager';
@@ -64,15 +69,15 @@ async function checkLinks(container, targets) {
       }
     }
 
+    for (const path of paths) {
+      await page.goto(new URL(path, base).href);
+      await page.locator(path.includes('elixier-sort') ? '.flask-slot' : 'canvas').first().waitFor({ state: 'attached' });
+      for (const width of [320, 861, 1440]) await checkLayout(page, width);
+    }
     for (const [, status, path, ...links] of games) {
       if (!path.startsWith('/')) continue;
       await page.goto(new URL(path, base).href);
-      if (path === '/works/experimente/elixier-sort/') {
-        assert.equal(await page.title(), 'Elixier-Sort');
-        await page.locator('.flask-slot').first().waitFor();
-      } else {
-        assert.ok((await page.locator('main').textContent()).includes(status), path);
-      }
+      assert.ok((await page.locator('main').textContent()).includes(status), path);
       assert.doesNotMatch(await page.content(), /while (it is )?in development/i);
       for (const width of [320, 861, 1440]) await checkLayout(page, width);
       await checkLinks(page, links);

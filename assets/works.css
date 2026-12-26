@@ -133,9 +133,6 @@
   position: relative;
 }
 .works-compact .works-art { min-height: 132px; }
-#experimente { padding: 0 var(--works-gutter) clamp(30px, 5vw, 58px); }
-#elixier-sort { margin-top: 22px; }
-#elixier-sort img { height: 100%; object-position: left center; }
 .works-mine img { height: 126%; object-position: 90% center; top: -13%; }
 .works-fight img { height: 132%; left: 50%; top: -18%; transform: translateX(-34%); width: auto; }
 .works-info {
@@ -248,6 +245,26 @@
 .works-plans .works-copy { max-width: 49ch; }
 .works-plans .works-link { margin-top: 7px; }
 .works-rose { color: #d9b677; margin-right: 2.2%; max-width: 206px; width: 25%; }
+
+#experimente { padding: clamp(32px, 5vw, 58px) var(--works-gutter); }
+#experimente h2 { margin-bottom: 10px; }
+#experimente ul { list-style: none; margin: 24px 0 0; padding: 0; border-bottom: 1px solid var(--works-rule); }
+#experimente a {
+  display: grid;
+  grid-template-columns: 1fr 35% auto;
+  gap: 4px 16px;
+  align-items: center;
+  border-top: 1px solid var(--works-rule);
+  padding: 12px 0;
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  line-height: 1.2;
+}
+#experimente .works-label { color: var(--works-muted); }
+#experimente a:is(:hover, :focus-visible) { color: var(--brass-light); }
+@media (max-width: 680px) {
+  #experimente a { grid-template-columns: 1fr auto; }
+  #experimente .works-link { grid-column: 2; grid-row: 1 / 3; }
+}
 
 @media (max-width: 1040px) {
   .works-section { --works-offset: 100px; }

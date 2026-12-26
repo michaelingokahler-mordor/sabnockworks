@@ -1,0 +1,2742 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1621" />
+  <title>DEPTHCHARGE: Tiefenwache</title>
+<link rel="canonical" href="https://sabnockworks.com/works/experimente/depthcharge/">
+<link rel="icon" href="/favicon.svg">
+  <style>
+    :root {
+      --bg-deep: #040a11;
+      --panel-bg: rgba(9, 19, 29, 0.78);
+      --panel-border: rgba(168, 196, 212, 0.24);
+      --brass: #c9a45c;
+      --brass-dim: rgba(201, 164, 92, 0.35);
+      --steel: #7d98a8;
+      --accent: #7ec4cf;
+      --danger: #d95b5b;
+      --text-main: #e6eef2;
+      --text-dim: #9ab0bd;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      touch-action: none;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 10px) 6px calc(var(--safe-left) + 10px);
+      pointer-events: none;
+    }
+
+    .hud-card {
+      background: rgba(8, 17, 26, 0.56);
+      border: 1px solid rgba(168, 196, 212, 0.18);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      border-radius: 10px;
+      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+    }
+
+    .hud-label {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .hud-val {
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .combo-badge {
+      display: none;
+      background: linear-gradient(135deg, #c98f3f, #9c4a2e);
+      color: #fff6e5;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(255, 224, 170, 0.35);
+    }
+    .combo-badge.active {
+      display: inline-block;
+    }
+
+    .wave-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      color: #d8e7ee;
+      text-transform: uppercase;
+    }
+
+    .sub-icons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      max-width: 120px;
+    }
+
+    .sub-dot {
+      width: 9px;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(126, 196, 207, 0.8);
+      transition: opacity 0.25s;
+    }
+    .sub-dot.ghost { background: #9b93c9; }
+    .sub-dot.cruiser { background: #c9a45c; width: 12px; }
+    .sub-dot.done {
+      opacity: 0.16;
+      background: #64748b;
+    }
+
+    .hull-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hull-seg {
+      width: 13px;
+      height: 8px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #88c9b4 0%, #3d7d6e 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      transition: all 0.25s ease;
+    }
+    .hull-seg.low {
+      background: linear-gradient(180deg, #d97a54 0%, #a33e3e 100%);
+    }
+    .hull-seg.empty {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(168, 196, 212, 0.22);
+      background: rgba(8, 17, 26, 0.6);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      padding: 0;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .icon-btn:active {
+      transform: scale(0.92);
+      border-color: var(--brass);
+    }
+
+    /* Touch Controls - Maritime Dark Glass / Brass */
+    #controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 12;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
+      pointer-events: none;
+    }
+
+    .ctrl-cluster {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .ctrl-btn {
+      pointer-events: auto;
+      position: relative;
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(168, 196, 212, 0.3);
+      background: radial-gradient(circle at 30% 25%, rgba(62, 92, 112, 0.32), rgba(9, 19, 29, 0.72));
+      color: #e4edf2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .ctrl-btn.active {
+      transform: scale(0.93);
+      border-color: var(--accent);
+      background: radial-gradient(circle at 30% 25%, rgba(126, 196, 207, 0.34), rgba(16, 36, 50, 0.84));
+    }
+
+    .ctrl-btn.drop-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      font-size: 17px;
+      border-color: var(--brass-dim);
+      background: radial-gradient(circle at 30% 25%, rgba(201, 164, 92, 0.2), rgba(16, 22, 28, 0.76));
+    }
+
+    .ctrl-btn.drop-btn.main-drop {
+      width: 62px;
+      height: 62px;
+      font-size: 20px;
+    }
+
+    .ctrl-btn.drop-btn.active {
+      border-color: var(--brass);
+      background: radial-gradient(circle at 30% 25%, rgba(201, 164, 92, 0.4), rgba(38, 28, 16, 0.86));
+    }
+
+    .ctrl-btn.drop-btn.disabled {
+      opacity: 0.4;
+    }
+
+    .ctrl-sub {
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(228, 237, 242, 0.8);
+      margin-top: 1px;
+      font-weight: 700;
+    }
+
+    .drop-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .ammo-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(8, 17, 26, 0.66);
+      border: 1px solid rgba(201, 164, 92, 0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .ammo-pip {
+      position: relative;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #c9a45c;
+      box-shadow: 0 0 6px rgba(201, 164, 92, 0.5);
+      transition: all 0.2s ease;
+    }
+    .ammo-pip.overcharge {
+      background: #7ec4cf;
+      box-shadow: 0 0 7px rgba(126, 196, 207, 0.7);
+    }
+    .ammo-pip.used {
+      background: rgba(148, 163, 184, 0.2);
+      box-shadow: none;
+      transform: scale(0.75);
+    }
+
+    /* Wave Banner */
+    #waveBanner {
+      position: absolute;
+      top: 35%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      text-align: center;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #waveBanner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #waveBanner h2 {
+      margin: 0;
+      font-size: clamp(26px, 5.8vw, 42px);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #e6eef2;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+    }
+    #waveBanner p {
+      margin: 6px 0 0;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #d6b672;
+      font-weight: 700;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+      background: radial-gradient(circle at 50% 42%, rgba(8, 18, 28, 0.3), rgba(4, 9, 15, 0.72));
+    }
+    .overlay.hidden {
+      display: none;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 390px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(26px, 7vw, 36px);
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #eef4f7;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .game-subtitle {
+      margin: 6px 0 16px;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--brass);
+      font-weight: 700;
+    }
+
+    .badge-endless {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #d4e6ec;
+      background: rgba(126, 196, 207, 0.12);
+      border: 1px solid rgba(126, 196, 207, 0.28);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(201, 164, 92, 0.55);
+      background: linear-gradient(135deg, #27485c 0%, #152b38 100%);
+      color: #f3f6f8;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .primary-btn:active {
+      transform: scale(0.97);
+      filter: brightness(1.1);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(168, 196, 212, 0.22);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .record-line {
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .record-line strong {
+      color: var(--brass);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint-grid {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(168, 196, 212, 0.15);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-dim);
+      text-align: left;
+    }
+
+    .hint-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint-icon {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: rgba(201, 164, 92, 0.1);
+      border: 1px solid rgba(201, 164, 92, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #e6eef2;
+      font-weight: 800;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
+    .stat-box {
+      background: rgba(5, 12, 20, 0.56);
+      border: 1px solid rgba(168, 196, 212, 0.15);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .stat-box .lbl {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .stat-box .val {
+      margin-top: 3px;
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    @media (max-width: 390px) {
+      .ctrl-btn { width: 54px; height: 54px; font-size: 18px; }
+      .ctrl-btn.drop-btn { width: 48px; height: 48px; font-size: 16px; }
+      .ctrl-btn.drop-btn.main-drop { width: 56px; height: 56px; font-size: 18px; }
+      .hud-val { font-size: 13px; }
+      .hull-seg { width: 10px; height: 7px; }
+    }
+
+    @media (max-height: 500px) and (orientation: landscape) {
+      .ctrl-btn { width: 48px; height: 48px; font-size: 17px; border-radius: 14px; }
+      .ctrl-btn.drop-btn { width: 44px; height: 44px; font-size: 15px; }
+      .ctrl-btn.drop-btn.main-drop { width: 50px; height: 50px; font-size: 17px; }
+      #controls { padding-bottom: calc(var(--safe-bottom) + 8px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-card">
+        <div class="hud-stat">
+          <span class="hud-label">Pkt</span>
+          <span class="hud-val" id="hudScore">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Rekord</span>
+          <span class="hud-val" id="hudBest">0</span>
+        </div>
+        <span class="combo-badge" id="hudCombo">x2</span>
+      </div>
+
+      <div class="hud-card" style="flex-direction: column; gap: 3px; padding: 4px 10px;">
+        <span class="wave-title" id="hudWave">Welle 1</span>
+        <div class="sub-icons" id="hudSubs"></div>
+      </div>
+
+      <div class="hud-actions">
+        <div class="hud-card" style="flex-direction: column; gap: 3px; align-items: flex-end; padding: 4px 8px;">
+          <span class="hud-label">Rumpf</span>
+          <div class="hull-row" id="hudHull"></div>
+        </div>
+        <button class="icon-btn" id="btnMute" title="Ton an/aus" aria-label="Ton an/aus">
+          <svg id="iconSound" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnPause" title="Pause" aria-label="Pause">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="8" y1="5" x2="8" y2="19"></line>
+            <line x1="16" y1="5" x2="16" y2="19"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Wave Transition Banner -->
+    <div id="waveBanner">
+      <h2 id="waveBannerTitle">Welle 1</h2>
+      <p id="waveBannerSub"></p>
+    </div>
+
+    <!-- Touch Controls -->
+    <div id="controls">
+      <div class="ctrl-cluster">
+        <button class="ctrl-btn" id="btnLeft" aria-label="Nach links">◄</button>
+        <button class="ctrl-btn" id="btnRight" aria-label="Nach rechts">►</button>
+      </div>
+
+      <div class="drop-wrap">
+        <div class="ammo-bar" id="ammoBar"></div>
+        <div class="ctrl-cluster" style="gap: 8px;">
+          <button class="ctrl-btn drop-btn" id="btnDropLeft" aria-label="Wasserbombe Heck">
+            <span>↙</span>
+            <span class="ctrl-sub">Heck</span>
+          </button>
+          <button class="ctrl-btn drop-btn main-drop" id="btnDropCenter" aria-label="Wasserbombe Abwurf">
+            <span>▼</span>
+            <span class="ctrl-sub">Abwurf</span>
+          </button>
+          <button class="ctrl-btn drop-btn" id="btnDropRight" aria-label="Wasserbombe Bug">
+            <span>↘</span>
+            <span class="ctrl-sub">Bug</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="panel">
+        <h1 class="game-title">DEPTHCHARGE</h1>
+        <div class="game-subtitle">Tiefenwache · Taktische U-Boot-Jagd</div>
+        <div class="badge-endless">Ohne Zeitlimit · Nordatlantik</div>
+        <button class="primary-btn" id="btnStart">Einsatz starten</button>
+        <div class="record-line">Rekord: <strong id="startBest">0</strong> Pkt</div>
+
+        <div class="hint-grid">
+          <div class="hint-item">
+            <span class="hint-icon">◄►</span>
+            <span>Ruhiges Manövrieren oder auf Wasser ziehen</span>
+          </div>
+          <div class="hint-item">
+            <span class="hint-icon">↙▼↘</span>
+            <span>Heck-, Direkt- &amp; Bug-Mörser</span>
+          </div>
+          <div class="hint-item">
+            <span class="hint-icon">◎</span>
+            <span>Sonar enthüllt Geister-U-Boote</span>
+          </div>
+          <div class="hint-item">
+            <span class="hint-icon">✦</span>
+            <span>Torpedos abfangen für Bonus-Pkt</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="panel">
+        <h2 class="game-title" style="font-size: 26px;">PAUSE</h2>
+        <div class="game-subtitle" style="margin-bottom: 18px;">Gefechtsbereitschaft halten</div>
+        <button class="primary-btn" id="btnResume">Weiter</button>
+        <button class="secondary-btn" id="btnRestartPause">Neuer Einsatz</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay hidden" id="overOverlay">
+      <div class="panel">
+        <h2 class="game-title" style="color: #e07676;">VERSENKT</h2>
+        <div class="game-subtitle" id="overSub">Einsatzbericht</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="lbl">Punkte</div>
+            <div class="val" id="overScore">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Rekord</div>
+            <div class="val" style="color: #c9a45c;" id="overBest">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Welle</div>
+            <div class="val" id="overWave">1</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">U-Boote</div>
+            <div class="val" id="overKills">0</div>
+          </div>
+        </div>
+        <div class="record-line" style="margin-top: 0; margin-bottom: 16px;">
+          Abgefangene Torpedos: <strong id="overIntercepts" style="color: #7ec4cf;">0</strong>
+        </div>
+        <button class="primary-btn" id="btnRestart">Neuer Einsatz</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+         1. KONFIGURATION (RUHIGES, TAKTISCHES TEMPO ~20-25% REDUZIERT)
+         ===================================================================== */
+      const STORAGE_KEY = "depthcharge_tiefenwache_best_v2";
+      const MAX_HULL = 4;
+      const BASE_MAX_BOMBS = 5;
+      const OVERCHARGE_MAX_BOMBS = 7;
+
+      const SUB_CLASSES = {
+        scout: {
+          name: "Späh-Boot",
+          hp: 1,
+          score: 100,
+          width: 60,
+          height: 18,
+          speedMin: 48,
+          speedMax: 62,
+          fireCooldown: [3.6, 5.6],
+          dotClass: ""
+        },
+        hunter: {
+          name: "Jäger",
+          hp: 1,
+          score: 200,
+          width: 72,
+          height: 20,
+          speedMin: 38,
+          speedMax: 52,
+          fireCooldown: [3.0, 4.8],
+          dotClass: ""
+        },
+        cruiser: {
+          name: "Tiefsee-Kreuzer",
+          hp: 2,
+          score: 400,
+          width: 96,
+          height: 28,
+          speedMin: 26,
+          speedMax: 36,
+          fireCooldown: [3.5, 5.2],
+          dotClass: "cruiser"
+        },
+        ghost: {
+          name: "Geister-U-Boot",
+          hp: 1,
+          score: 600,
+          width: 68,
+          height: 19,
+          speedMin: 40,
+          speedMax: 54,
+          fireCooldown: [3.2, 4.9],
+          dotClass: "ghost"
+        }
+      };
+
+      /* =====================================================================
+         2. PRE-RENDERED HiDPI SPRITE-ATLAS (OFFSCREEN CANVASES)
+         ===================================================================== */
+      class SpriteAtlas {
+        constructor() {
+          this.scale = Math.min(window.devicePixelRatio || 1, 2) * 1.25;
+          this.destroyer = null;
+          this.subs = {};
+          this.bomb = null;
+          this.torpedoStd = null;
+          this.torpedoHoming = null;
+          this.puffLight = null;
+          this.puffDark = null;
+          this.puffMud = null;
+          this.buildAll();
+        }
+
+        _make(w, h) {
+          const c = document.createElement("canvas");
+          c.width = Math.round(w * this.scale);
+          c.height = Math.round(h * this.scale);
+          const g = c.getContext("2d");
+          g.scale(this.scale, this.scale);
+          return { canvas: c, ctx: g, w, h };
+        }
+
+        buildAll() {
+          this.destroyer = this._renderDestroyer();
+          this.subs.scout = this._renderSubScout();
+          this.subs.hunter = this._renderSubHunter();
+          this.subs.cruiser = this._renderSubCruiser();
+          this.subs.ghost = this._renderSubGhost();
+          this.bomb = this._renderBomb();
+          this.torpedoStd = this._renderTorpedo(false);
+          this.torpedoHoming = this._renderTorpedo(true);
+          this.puffLight = this._renderPuff("rgba(220, 236, 244, 0.75)", "rgba(180, 208, 222, 0)");
+          this.puffDark = this._renderPuff("rgba(54, 68, 78, 0.7)", "rgba(24, 34, 42, 0)");
+          this.puffMud = this._renderPuff("rgba(62, 58, 48, 0.75)", "rgba(32, 30, 24, 0)");
+        }
+
+        _renderDestroyer() {
+          // WWII Korvette/Zerstörer (128x54 logisch, Wasserlinie bei y=40)
+          const { canvas, ctx: g, w, h } = this._make(128, 54);
+          g.save();
+
+          // Mast & Takelage
+          g.strokeStyle = "#8a9fae";
+          g.lineWidth = 1.4;
+          g.beginPath();
+          g.moveTo(64, 18);
+          g.lineTo(64, 4);
+          g.stroke();
+          // Abspannseile
+          g.strokeStyle = "rgba(160, 184, 198, 0.45)";
+          g.lineWidth = 0.7;
+          g.beginPath();
+          g.moveTo(64, 6);
+          g.lineTo(106, 27);
+          g.moveTo(64, 6);
+          g.lineTo(24, 29);
+          g.stroke();
+
+          // Schornstein (leicht geneigt)
+          g.save();
+          g.translate(48, 17);
+          g.rotate(-0.08);
+          const fg = g.createLinearGradient(-5, 0, 6, 0);
+          fg.addColorStop(0, "#24303a");
+          fg.addColorStop(0.55, "#425563");
+          fg.addColorStop(1, "#1e2730");
+          g.fillStyle = fg;
+          g.fillRect(-5, 0, 11, 14);
+          // Kappe & Rußrand
+          g.fillStyle = "#161d24";
+          g.fillRect(-6, -2, 13, 3.5);
+          g.fillStyle = "rgba(201, 164, 92, 0.55)";
+          g.fillRect(-5, 3, 11, 1.5);
+          g.restore();
+
+          // Brückenaufbau (mehrstufig)
+          const bg = g.createLinearGradient(0, 14, 0, 32);
+          bg.addColorStop(0, "#5c707e");
+          bg.addColorStop(1, "#2f3f4b");
+          g.fillStyle = bg;
+          // Unteres Deckhaus
+          g.fillRect(36, 24, 42, 9);
+          // Brücke
+          g.fillRect(58, 16, 22, 10);
+          // Kommandostand
+          g.fillStyle = "#6d8392";
+          g.fillRect(62, 12, 12, 5);
+          // Gedimmte Bullaugen (warmes Bernstein)
+          g.fillStyle = "rgba(240, 200, 128, 0.85)";
+          for (let i = 0; i < 4; i++) g.fillRect(42 + i * 8, 27, 2.2, 2);
+          g.fillRect(61, 19, 3, 2);
+          g.fillRect(67, 19, 3, 2);
+          g.fillRect(73, 19, 3, 2);
+
+          // Heck-Wasserbomben-Gestell & K-Gun seitlich
+          g.fillStyle = "#2b3842";
+          g.fillRect(10, 28, 12, 4);
+          g.fillStyle = "#8a6d3f";
+          g.fillRect(12, 26.5, 3.5, 2.5);
+          g.fillRect(17, 26.5, 3.5, 2.5);
+
+          // Bug-Geschützturm
+          g.fillStyle = "#3c4e5c";
+          g.beginPath();
+          g.roundRect(84, 24, 14, 7, 2);
+          g.fill();
+          g.strokeStyle = "#1f2a33";
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(96, 26.5);
+          g.lineTo(109, 25);
+          g.stroke();
+
+          // Grauer Stahlrumpf
+          const hullG = g.createLinearGradient(0, 27, 0, 41);
+          hullG.addColorStop(0, "#6c8291");
+          hullG.addColorStop(0.55, "#425563");
+          hullG.addColorStop(1, "#2a3843");
+          g.fillStyle = hullG;
+          g.beginPath();
+          g.moveTo(8, 31);
+          g.lineTo(118, 26);
+          g.lineTo(111, 40);
+          g.lineTo(12, 40);
+          g.closePath();
+          g.fill();
+
+          // Dunkelroter Unterwasser-Antifouling-Anstrich
+          const redG = g.createLinearGradient(0, 39, 0, 46);
+          redG.addColorStop(0, "#632826");
+          redG.addColorStop(1, "#3b1514");
+          g.fillStyle = redG;
+          g.beginPath();
+          g.moveTo(12, 39.5);
+          g.lineTo(111.5, 39.5);
+          g.lineTo(108, 45);
+          g.lineTo(16, 45);
+          g.closePath();
+          g.fill();
+
+          // Plattenstöße & leichte Roststreifen
+          g.strokeStyle = "rgba(22, 30, 38, 0.35)";
+          g.lineWidth = 0.8;
+          for (let x = 22; x < 106; x += 14) {
+            g.beginPath();
+            g.moveTo(x, 30);
+            g.lineTo(x, 40);
+            g.stroke();
+          }
+          // Rostige Speigatten
+          g.fillStyle = "rgba(130, 74, 44, 0.42)";
+          g.fillRect(28, 32, 2.2, 6);
+          g.fillRect(54, 31, 2, 7);
+          g.fillRect(82, 30, 2.2, 7.5);
+
+          // Dezentes Oberlicht-Highlight an der Reling
+          g.strokeStyle = "rgba(210, 228, 238, 0.5)";
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.moveTo(8, 31);
+          g.lineTo(118, 26);
+          g.stroke();
+
+          g.restore();
+          return { canvas, w, h, waterY: 40 };
+        }
+
+        _renderSubBase(g, w, h, bodyTop, bodyBot, turretColor, hasGun, hasCracks, isGhost) {
+          const cx = w / 2;
+          const cy = h * 0.62;
+          const rx = w * 0.44;
+          const ry = h * 0.25;
+
+          // Rumpf
+          const bg = g.createLinearGradient(0, cy - ry, 0, cy + ry);
+          bg.addColorStop(0, bodyTop);
+          bg.addColorStop(0.55, bodyBot);
+          bg.addColorStop(1, "#0f171e");
+          g.fillStyle = bg;
+          g.beginPath();
+          g.moveTo(cx - rx, cy);
+          g.quadraticCurveTo(cx - rx * 0.7, cy - ry * 1.12, cx + rx * 0.55, cy - ry);
+          g.quadraticCurveTo(cx + rx, cy - ry * 0.7, cx + rx, cy + ry * 0.12);
+          g.quadraticCurveTo(cx + rx * 0.9, cy + ry * 0.95, cx + rx * 0.45, cy + ry);
+          g.lineTo(cx - rx * 0.78, cy + ry * 0.78);
+          g.quadraticCurveTo(cx - rx, cy + ry * 0.4, cx - rx, cy);
+          g.closePath();
+          g.fill();
+
+          // Heckflossen / Tiefenruder
+          g.fillStyle = bodyBot;
+          g.beginPath();
+          g.moveTo(cx - rx * 0.86, cy);
+          g.lineTo(cx - rx * 1.04, cy - ry * 0.9);
+          g.lineTo(cx - rx * 0.96, cy);
+          g.lineTo(cx - rx * 1.04, cy + ry * 0.85);
+          g.closePath();
+          g.fill();
+
+          // Kommandoturm
+          g.fillStyle = turretColor;
+          g.beginPath();
+          g.roundRect(cx - w * 0.1, cy - ry - h * 0.28, w * 0.22, h * 0.34, 3);
+          g.fill();
+
+          // Sehrohr / Schnorchel
+          g.strokeStyle = "#90a4b0";
+          g.lineWidth = 1.3;
+          g.beginPath();
+          g.moveTo(cx + w * 0.04, cy - ry - h * 0.28);
+          g.lineTo(cx + w * 0.04, cy - ry - h * 0.46);
+          g.stroke();
+
+          if (hasGun) {
+            g.fillStyle = "#263038";
+            g.fillRect(cx + w * 0.14, cy - ry - 3, 6, 3.5);
+            g.fillRect(cx + w * 0.2, cy - ry - 2.5, 6, 1.5);
+          }
+
+          // Flutschlitze
+          g.fillStyle = "rgba(10, 16, 22, 0.55)";
+          for (let x = -rx * 0.55; x <= rx * 0.55; x += 6) {
+            g.fillRect(cx + x, cy - 1.5, 3.2, 2.2);
+          }
+
+          // Oberlicht-Highlight
+          g.strokeStyle = isGhost ? "rgba(170, 175, 220, 0.38)" : "rgba(180, 206, 220, 0.28)";
+          g.lineWidth = 1.1;
+          g.beginPath();
+          g.moveTo(cx - rx * 0.65, cy - ry * 0.92);
+          g.quadraticCurveTo(cx + rx * 0.2, cy - ry * 1.05, cx + rx * 0.78, cy - ry * 0.65);
+          g.stroke();
+
+          if (hasCracks) {
+            g.strokeStyle = "rgba(210, 155, 78, 0.65)";
+            g.lineWidth = 1;
+            g.beginPath();
+            g.moveTo(cx - w * 0.22, cy - 2);
+            g.lineTo(cx - w * 0.16, cy + 4);
+            g.lineTo(cx - w * 0.19, cy + 8);
+            g.stroke();
+          }
+        }
+
+        _renderSubScout() {
+          const { canvas, ctx: g, w, h } = this._make(72, 28);
+          this._renderSubBase(g, w, h, "#466070", "#223340", "#354b5a", false, false, false);
+          return { canvas, w, h };
+        }
+
+        _renderSubHunter() {
+          const { canvas, ctx: g, w, h } = this._make(84, 32);
+          this._renderSubBase(g, w, h, "#4c594e", "#262e29", "#3c473e", true, false, false);
+          // Dezente Tarnstreifen
+          g.strokeStyle = "rgba(28, 36, 30, 0.5)";
+          g.lineWidth = 4;
+          g.beginPath();
+          g.moveTo(28, 12); g.lineTo(36, 26);
+          g.moveTo(50, 12); g.lineTo(58, 26);
+          g.stroke();
+          return { canvas, w, h };
+        }
+
+        _renderSubCruiser() {
+          const { canvas, ctx: g, w, h } = this._make(110, 42);
+          this._renderSubBase(g, w, h, "#4b555c", "#1d242b", "#394149", true, true, false);
+          // Messing-Zierstreifen / Panzerungs-Rand
+          g.strokeStyle = "rgba(201, 164, 92, 0.4)";
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.moveTo(20, 26);
+          g.lineTo(92, 26);
+          g.stroke();
+          return { canvas, w, h };
+        }
+
+        _renderSubGhost() {
+          const { canvas, ctx: g, w, h } = this._make(80, 30);
+          this._renderSubBase(g, w, h, "#474d6e", "#1e2236", "#373c59", false, false, true);
+          return { canvas, w, h };
+        }
+
+        _renderBomb() {
+          const { canvas, ctx: g, w, h } = this._make(18, 22);
+          const bg = g.createLinearGradient(3, 0, 15, 0);
+          bg.addColorStop(0, "#29323a");
+          bg.addColorStop(0.35, "#60707c");
+          bg.addColorStop(0.8, "#2a343c");
+          bg.addColorStop(1, "#181f24");
+          g.fillStyle = bg;
+          g.beginPath();
+          g.roundRect(4, 3, 10, 16, 2);
+          g.fill();
+          // Verstärkungsringe
+          g.fillStyle = "#1c242b";
+          g.fillRect(3.5, 5, 11, 2);
+          g.fillRect(3.5, 15, 11, 2);
+          // Ocker/Rot Warnstreifen
+          g.fillStyle = "#b57a3c";
+          g.fillRect(4, 10, 10, 2.2);
+          // Messingkappe
+          g.fillStyle = "#c9a45c";
+          g.fillRect(7.5, 1.5, 3, 2);
+          return { canvas, w, h };
+        }
+
+        _renderTorpedo(homing) {
+          const { canvas, ctx: g, w, h } = this._make(12, 24);
+          // Zigarrenkörper
+          const tg = g.createLinearGradient(3, 0, 9, 0);
+          tg.addColorStop(0, "#46525c");
+          tg.addColorStop(0.5, "#8da0ad");
+          tg.addColorStop(1, "#2a333a");
+          g.fillStyle = tg;
+          g.beginPath();
+          g.ellipse(6, 12, 2.8, 9, 0, 0, Math.PI * 2);
+          g.fill();
+          // Gefechtskopf
+          g.fillStyle = homing ? "#b8473c" : "#56636e";
+          g.beginPath();
+          g.arc(6, 5, 2.7, Math.PI, 0);
+          g.fill();
+          // Bronze-Flossen
+          g.fillStyle = "#a68549";
+          g.fillRect(2, 18, 8, 2);
+          return { canvas, w, h };
+        }
+
+        _renderPuff(inner, outer) {
+          const { canvas, ctx: g, w, h } = this._make(48, 48);
+          const rg = g.createRadialGradient(24, 24, 2, 24, 24, 22);
+          rg.addColorStop(0, inner);
+          rg.addColorStop(1, outer);
+          g.fillStyle = rg;
+          g.beginPath();
+          g.arc(24, 24, 22, 0, Math.PI * 2);
+          g.fill();
+          return { canvas, w, h };
+        }
+      }
+
+      /* =====================================================================
+         3. AUDIO-SYSTEM (GEDÄMPFTE NORDATLANTIK-ATMOSPHÄRE)
+         ===================================================================== */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.master = null;
+          this.noiseBuffer = null;
+          this.unlocked = false;
+        }
+
+        unlock() {
+          if (this.unlocked) {
+            if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+            return;
+          }
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.muted ? 0 : 0.68;
+            this.master.connect(this.ctx.destination);
+
+            const len = this.ctx.sampleRate * 2;
+            this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+            this._startAmbient();
+            this.unlocked = true;
+          } catch (e) {}
+        }
+
+        setMuted(m) {
+          this.muted = m;
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(m ? 0 : 0.68, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        _startAmbient() {
+          if (!this.ctx || !this.noiseBuffer) return;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          src.loop = true;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 165;
+          const g = this.ctx.createGain();
+          g.gain.value = 0.09;
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(this.master);
+          src.start();
+        }
+
+        playSonar() {
+          if (!this.ctx || this.muted) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(1060, t);
+          osc.frequency.exponentialRampToValueAtTime(1010, t + 1.3);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.09, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 1.55);
+        }
+
+        playLaunch() {
+          if (!this.ctx || this.muted) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(140, t);
+          osc.frequency.exponentialRampToValueAtTime(48, t + 0.16);
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.19);
+        }
+
+        playSplash() {
+          if (!this.ctx || this.muted || !this.noiseBuffer) return;
+          const t = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const f = this.ctx.createBiquadFilter();
+          f.type = "bandpass";
+          f.frequency.setValueAtTime(840, t);
+          f.frequency.exponentialRampToValueAtTime(280, t + 0.3);
+          f.Q.value = 1.2;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.13, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+          src.connect(f);
+          f.connect(g);
+          g.connect(this.master);
+          src.start(t);
+          src.stop(t + 0.34);
+        }
+
+        playExplosion(depthNorm = 0.5, big = false) {
+          if (!this.ctx || this.muted || !this.noiseBuffer) return;
+          const t = this.ctx.currentTime;
+          const dur = big ? 1.05 : 0.72;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const f = this.ctx.createBiquadFilter();
+          f.type = "lowpass";
+          f.frequency.setValueAtTime(Math.max(100, 360 - depthNorm * 160 + (big ? 110 : 0)), t);
+          f.frequency.exponentialRampToValueAtTime(48, t + dur);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(big ? 0.42 : 0.3, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(f);
+          f.connect(g);
+          g.connect(this.master);
+          src.start(t);
+          src.stop(t + dur + 0.05);
+
+          const sub = this.ctx.createOscillator();
+          const sg = this.ctx.createGain();
+          sub.type = "sine";
+          sub.frequency.setValueAtTime(big ? 82 : 68, t);
+          sub.frequency.exponentialRampToValueAtTime(26, t + dur * 0.85);
+          sg.gain.setValueAtTime(big ? 0.32 : 0.2, t);
+          sg.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.9);
+          sub.connect(sg);
+          sg.connect(this.master);
+          sub.start(t);
+          sub.stop(t + dur);
+        }
+
+        playTorpedoLaunch() {
+          if (!this.ctx || this.muted) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(580, t);
+          osc.frequency.exponentialRampToValueAtTime(420, t + 0.14);
+          g.gain.setValueAtTime(0.05, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        }
+
+        playHullHit() {
+          if (!this.ctx || this.muted) return;
+          this.playExplosion(0.15, true);
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(160, t);
+          osc.frequency.linearRampToValueAtTime(88, t + 0.42);
+          const f = this.ctx.createBiquadFilter();
+          f.type = "lowpass";
+          f.frequency.value = 500;
+          g.gain.setValueAtTime(0.2, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+          osc.connect(f);
+          f.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.5);
+        }
+
+        playPickup() {
+          if (!this.ctx || this.muted) return;
+          const t = this.ctx.currentTime;
+          [440, 554.37, 659.25].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            const st = t + i * 0.08;
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.linearRampToValueAtTime(0.1, st + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 0.3);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(st);
+            osc.stop(st + 0.32);
+          });
+        }
+
+        playWaveClear() {
+          if (!this.ctx || this.muted) return;
+          const t = this.ctx.currentTime;
+          [329.63, 440, 523.25].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.value = freq;
+            const st = t + i * 0.14;
+            g.gain.setValueAtTime(0.0001, st);
+            g.gain.linearRampToValueAtTime(0.11, st + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0001, st + 0.6);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(st);
+            osc.stop(st + 0.65);
+          });
+        }
+      }
+
+      /* =====================================================================
+         4. DOM, CANVAS & ZUSTAND
+         ===================================================================== */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const sound = new SoundEngine();
+      let atlas = null;
+
+      const ui = {
+        score: document.getElementById("hudScore"),
+        best: document.getElementById("hudBest"),
+        combo: document.getElementById("hudCombo"),
+        wave: document.getElementById("hudWave"),
+        subs: document.getElementById("hudSubs"),
+        hull: document.getElementById("hudHull"),
+        ammoBar: document.getElementById("ammoBar"),
+        waveBanner: document.getElementById("waveBanner"),
+        waveBannerTitle: document.getElementById("waveBannerTitle"),
+        waveBannerSub: document.getElementById("waveBannerSub"),
+        startOverlay: document.getElementById("startOverlay"),
+        pauseOverlay: document.getElementById("pauseOverlay"),
+        overOverlay: document.getElementById("overOverlay"),
+        startBest: document.getElementById("startBest"),
+        overScore: document.getElementById("overScore"),
+        overBest: document.getElementById("overBest"),
+        overWave: document.getElementById("overWave"),
+        overKills: document.getElementById("overKills"),
+        overIntercepts: document.getElementById("overIntercepts"),
+        overSub: document.getElementById("overSub"),
+        btnStart: document.getElementById("btnStart"),
+        btnResume: document.getElementById("btnResume"),
+        btnRestartPause: document.getElementById("btnRestartPause"),
+        btnRestart: document.getElementById("btnRestart"),
+        btnMute: document.getElementById("btnMute"),
+        iconSound: document.getElementById("iconSound"),
+        btnPause: document.getElementById("btnPause"),
+        btnLeft: document.getElementById("btnLeft"),
+        btnRight: document.getElementById("btnRight"),
+        btnDropLeft: document.getElementById("btnDropLeft"),
+        btnDropCenter: document.getElementById("btnDropCenter"),
+        btnDropRight: document.getElementById("btnDropRight")
+      };
+
+      let W = 390, H = 844, dpr = 1;
+      let surfaceY = 200, seaBedY = 760, maxSubY = 650;
+
+      const game = {
+        mode: "menu",
+        time: 0,
+        score: 0,
+        best: loadBest(),
+        wave: 1,
+        kills: 0,
+        intercepts: 0,
+        hull: MAX_HULL,
+        combo: 1,
+        comboTimer: 0,
+        hitstop: 0,
+        shake: 0,
+        waveQueue: [],
+        waveTotalList: [],
+        spawnTimer: 0,
+        waveTransitionTimer: 0,
+        overchargeTimer: 0,
+        sonarTimer: 1.8,
+        dropCooldown: 0,
+        bannerTimer: 0
+      };
+
+      const ship = {
+        x: 195,
+        vx: 0,
+        width: 112,
+        facing: 1,
+        tilt: 0,
+        bobY: 0,
+        muzzleFlash: 0,
+        flashOffset: 0,
+        invuln: 0,
+        radarAngle: 0,
+        smokeTimer: 0
+      };
+
+      let subs = [], sinkingSubs = [], bombs = [], torpedoes = [];
+      let explosions = [], particles = [], bubbles = [], popups = [], pickups = [], sonarWaves = [];
+      let rain = [], motes = [], clouds = [], seaBedPoints = [], farRidge = [], kelp = [], wreckX = 0;
+
+      const keys = {};
+      const pointerMove = { leftIds: new Set(), rightIds: new Set(), dragId: null, dragTargetX: null };
+
+      function loadBest() {
+        try { return parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10) || 0; } catch (e) { return 0; }
+      }
+      function saveBest(val) {
+        try { localStorage.setItem(STORAGE_KEY, String(val)); } catch (e) {}
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        canvas.style.width = W + "px";
+        canvas.style.height = H + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const isLandscape = W > H * 1.15;
+        surfaceY = Math.round(H * (isLandscape ? 0.25 : 0.24));
+        seaBedY = Math.round(H - 16);
+        const ctrlClearance = isLandscape ? 78 : 112;
+        maxSubY = Math.max(surfaceY + 120, Math.min(seaBedY - 48, H - ctrlClearance));
+        ship.x = Math.max(ship.width * 0.55, Math.min(W - ship.width * 0.55, ship.x || W * 0.5));
+        atlas = new SpriteAtlas();
+        generateEnvironment();
+      }
+
+      function generateEnvironment() {
+        // Wolken
+        clouds = [];
+        for (let i = 0; i < 6; i++) {
+          clouds.push({
+            x: Math.random() * W,
+            y: 18 + Math.random() * (surfaceY * 0.55),
+            w: 110 + Math.random() * 140,
+            h: 22 + Math.random() * 24,
+            speed: 5 + Math.random() * 7,
+            alpha: 0.08 + Math.random() * 0.09
+          });
+        }
+        // Feiner diagonaler Regen
+        rain = [];
+        const rCount = Math.min(80, Math.round(W / 6.5));
+        for (let i = 0; i < rCount; i++) {
+          rain.push({
+            x: Math.random() * W,
+            y: Math.random() * (surfaceY + 20),
+            len: 9 + Math.random() * 12,
+            speed: 210 + Math.random() * 100
+          });
+        }
+        // Marine-Snow / Plankton
+        motes = [];
+        const mCount = Math.min(55, Math.round((W * H) / 14000));
+        for (let i = 0; i < mCount; i++) {
+          motes.push({
+            x: Math.random() * W,
+            y: surfaceY + 18 + Math.random() * (seaBedY - surfaceY - 30),
+            r: 0.6 + Math.random() * 1.4,
+            vx: -4 + Math.random() * 8,
+            vy: -3 + Math.random() * 6,
+            alpha: 0.08 + Math.random() * 0.22
+          });
+        }
+        // Ferner Parallax-Rücken & Vordergrund-Meeresgrund
+        farRidge = [];
+        seaBedPoints = [];
+        const steps = 26;
+        for (let i = 0; i <= steps; i++) {
+          const x = (i / steps) * W;
+          farRidge.push({ x, y: seaBedY - 34 + Math.sin(i * 0.55) * 18 + Math.cos(i * 1.3) * 8 });
+          seaBedPoints.push({ x, y: seaBedY - 12 + Math.sin(i * 0.9) * 8 + Math.cos(i * 2.2) * 5 });
+        }
+        // Seetang
+        kelp = [];
+        const kCount = Math.max(6, Math.round(W / 65));
+        for (let i = 0; i < kCount; i++) {
+          kelp.push({
+            x: Math.random() * W,
+            h: 24 + Math.random() * 34,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+        wreckX = W * 0.56;
+      }
+
+      /* =====================================================================
+         5. WELLEN & SPAWNING
+         ===================================================================== */
+      function buildWaveQueue(wave) {
+        const list = [];
+        const total = Math.min(13, 4 + Math.floor(wave * 1.3));
+        for (let i = 0; i < total; i++) {
+          const r = Math.random();
+          if (wave >= 3 && r < 0.22) list.push("ghost");
+          else if (wave >= 2 && r < 0.45) list.push("cruiser");
+          else if (r < 0.74) list.push("hunter");
+          else list.push("scout");
+        }
+        if (wave === 2 && !list.includes("cruiser")) list[list.length - 1] = "cruiser";
+        if (wave >= 3 && !list.includes("ghost")) list[Math.floor(list.length / 2)] = "ghost";
+        return list;
+      }
+
+      function startWave(wave) {
+        game.wave = wave;
+        game.waveQueue = buildWaveQueue(wave);
+        game.waveTotalList = game.waveQueue.map((type) => ({ type, done: false }));
+        game.spawnTimer = 0.85;
+        game.waveTransitionTimer = 0;
+
+        let subText = "Endlos-Gefecht";
+        if (wave === 1) subText = "Späh-Boote & Jäger im Sektor";
+        else if (wave === 2) subText = "Tiefsee-Kreuzer geortet";
+        else if (wave === 3) subText = "Geister-U-Boote im Tiefwasser";
+        else if (wave % 2 === 1 && game.hull < MAX_HULL) {
+          game.hull = Math.min(MAX_HULL, game.hull + 1);
+          subText = "+1 Rumpf repariert";
+          addPopup(ship.x, surfaceY - 44, "REPARATUR +1", "#88c9b4", 14);
+          sound.playPickup();
+        } else {
+          subText = "Torpedo-Aktivität steigt";
+        }
+        showBanner(`WELLE ${wave}`, subText);
+        if (wave > 1) sound.playWaveClear();
+        updateHUD();
+      }
+
+      function spawnSub(type) {
+        const cfg = SUB_CLASSES[type];
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const speedScale = 1 + Math.min(0.28, (game.wave - 1) * 0.035);
+        const speed = (cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin)) * speedScale;
+        const waterSpan = Math.max(120, maxSubY - (surfaceY + 64));
+        let depthMin = 0.14, depthMax = 0.48;
+        if (type === "hunter") { depthMin = 0.28; depthMax = 0.72; }
+        if (type === "cruiser") { depthMin = 0.58; depthMax = 0.96; }
+        if (type === "ghost") { depthMin = 0.24; depthMax = 0.84; }
+        const y = surfaceY + 64 + (depthMin + Math.random() * (depthMax - depthMin)) * waterSpan;
+
+        subs.push({
+          type,
+          x: dir > 0 ? -cfg.width * 0.75 : W + cfg.width * 0.75,
+          y,
+          dir,
+          speed,
+          width: cfg.width,
+          height: cfg.height,
+          hp: cfg.hp,
+          maxHp: cfg.hp,
+          score: cfg.score,
+          fireTimer: 2.2 + Math.random() * 2.2,
+          reveal: type === "ghost" ? 0.18 : 1,
+          pingFlash: 0,
+          wobble: Math.random() * Math.PI * 2,
+          hitFlash: 0,
+          propPhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function showBanner(title, sub) {
+        ui.waveBannerTitle.textContent = title;
+        ui.waveBannerSub.textContent = sub || "";
+        ui.waveBanner.classList.add("show");
+        game.bannerTimer = 2.5;
+      }
+
+      /* =====================================================================
+         6. WASSERBOMBEN, SONAR & DETONATIONEN
+         ===================================================================== */
+      function maxActiveBombs() {
+        return game.overchargeTimer > 0 ? OVERCHARGE_MAX_BOMBS : BASE_MAX_BOMBS;
+      }
+
+      function dropBomb(dirMode) {
+        if (game.mode !== "playing") return;
+        sound.unlock();
+        if (game.dropCooldown > 0) return;
+        if (bombs.length >= maxActiveBombs()) return;
+
+        const offsetX = dirMode === -1 ? -38 : dirMode === 1 ? 38 : 0;
+        const launchVx = dirMode * 86 + ship.vx * 0.24;
+        const launchVy = dirMode === 0 ? 32 : -58;
+
+        bombs.push({
+          x: ship.x + offsetX,
+          y: surfaceY + (dirMode === 0 ? 6 : -9),
+          vx: launchVx,
+          vy: launchVy,
+          inWater: dirMode === 0,
+          age: 0,
+          angle: 0,
+          spin: (Math.random() - 0.5) * 1.4
+        });
+
+        ship.muzzleFlash = 0.18;
+        ship.flashOffset = offsetX;
+        game.dropCooldown = game.overchargeTimer > 0 ? 0.22 : 0.34;
+        sound.playLaunch();
+        if (dirMode === 0) {
+          spawnSplash(ship.x, surfaceY, 10, 0.72);
+          sound.playSplash();
+        }
+        updateAmmoHUD();
+      }
+
+      function triggerSonar() {
+        sonarWaves.push({
+          x: ship.x,
+          y: surfaceY + 8,
+          r: 10,
+          maxR: Math.hypot(W, seaBedY - surfaceY) * 0.95,
+          alpha: 0.65
+        });
+        if (game.mode === "playing") sound.playSonar();
+      }
+
+      function detonateBomb(bomb) {
+        const depthNorm = Math.max(0, Math.min(1, (bomb.y - surfaceY) / Math.max(1, seaBedY - surfaceY)));
+        const blastRadius = 60;
+
+        explosions.push({
+          x: bomb.x,
+          y: bomb.y,
+          r: 6,
+          maxR: blastRadius,
+          alpha: 1,
+          life: 0,
+          dur: 0.62
+        });
+
+        // Vorgerenderte Rauch-/Wasserwolken-Puffs
+        for (let i = 0; i < 6; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const dist = Math.random() * 18;
+          particles.push({
+            x: bomb.x + Math.cos(ang) * dist,
+            y: bomb.y + Math.sin(ang) * dist,
+            vx: Math.cos(ang) * (14 + Math.random() * 24),
+            vy: -14 - Math.random() * 24,
+            r: 18 + Math.random() * 20,
+            life: 0,
+            dur: 0.7 + Math.random() * 0.45,
+            puff: seaBedY - bomb.y < 46 ? atlas.puffMud : (i % 2 === 0 ? atlas.puffLight : atlas.puffDark)
+          });
+        }
+
+        if (bomb.y - surfaceY < 90) {
+          spawnSplash(bomb.x, surfaceY, 20, 1.35);
+        }
+
+        for (let i = 0; i < 12; i++) {
+          bubbles.push({
+            x: bomb.x + (Math.random() - 0.5) * 32,
+            y: bomb.y + (Math.random() - 0.5) * 20,
+            r: 1.5 + Math.random() * 3.5,
+            vy: 26 + Math.random() * 32,
+            alpha: 0.6
+          });
+        }
+
+        let hits = 0;
+        let hitSomething = false;
+
+        // Torpedos abfangen
+        for (let i = torpedoes.length - 1; i >= 0; i--) {
+          const t = torpedoes[i];
+          if (Math.hypot(t.x - bomb.x, t.y - bomb.y) <= blastRadius + 10) {
+            torpedoes.splice(i, 1);
+            game.intercepts++;
+            hits++;
+            hitSomething = true;
+            const bonus = 50 * game.combo;
+            addScore(bonus);
+            addPopup(t.x, t.y - 6, `ABGEFANGEN +${bonus}`, "#7ec4cf", 12);
+          }
+        }
+
+        // U-Boote treffen
+        for (let i = subs.length - 1; i >= 0; i--) {
+          const s = subs[i];
+          const dx = Math.abs(s.x - bomb.x) - s.width * 0.44;
+          const dy = Math.abs(s.y - bomb.y) - s.height * 0.48;
+          if (Math.hypot(Math.max(0, dx), Math.max(0, dy)) <= blastRadius) {
+            hitSomething = true;
+            s.hp--;
+            s.hitFlash = 0.28;
+            if (s.hp <= 0) {
+              subs.splice(i, 1);
+              markSubDone(s.type);
+              game.kills++;
+              hits++;
+              game.comboTimer = 3.2;
+              if (hits > 1) game.combo = Math.min(4, game.combo + 1);
+              const pts = s.score * game.combo;
+              addScore(pts);
+              addPopup(s.x, s.y - 12, hits > 1 ? `DOPPELTREFFER +${pts}` : `+${pts}`, hits > 1 ? "#c9a45c" : "#e6eef2", 13);
+
+              // Realistisches Sinken einleiten
+              sinkingSubs.push({
+                type: s.type,
+                x: s.x,
+                y: s.y,
+                dir: s.dir,
+                angle: 0,
+                vAngle: s.dir * (0.14 + Math.random() * 0.14),
+                vy: 18,
+                alpha: 1,
+                w: s.width
+              });
+
+              if (s.type === "cruiser" && Math.random() < 0.72) {
+                spawnPickup(s.x, s.y, game.hull < MAX_HULL ? "repair" : "salvo");
+              } else if (Math.random() < 0.14) {
+                spawnPickup(s.x, s.y, Math.random() < 0.45 && game.hull < MAX_HULL ? "repair" : "salvo");
+              }
+            } else {
+              addPopup(s.x, s.y - 14, "TREFFER!", "#c9a45c", 12);
+            }
+          }
+        }
+
+        if (hitSomething) {
+          game.hitstop = 0.032;
+          game.shake = Math.max(game.shake, hits > 1 ? 8 : 5.5);
+          sound.playExplosion(depthNorm, true);
+        } else {
+          game.shake = Math.max(game.shake, 2.2);
+          sound.playExplosion(depthNorm, false);
+        }
+      }
+
+      function markSubDone(type) {
+        const entry = game.waveTotalList.find((item) => !item.done && item.type === type) ||
+                      game.waveTotalList.find((item) => !item.done);
+        if (entry) entry.done = true;
+        updateHUD();
+      }
+
+      function spawnPickup(x, y, kind) {
+        pickups.push({ x: Math.max(30, Math.min(W - 30, x)), y, kind, life: 0, wobble: Math.random() * Math.PI * 2 });
+      }
+
+      function spawnSplash(x, y, count = 12, scale = 1) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: x + (Math.random() - 0.5) * 16,
+            y: y + 2,
+            vx: (Math.random() - 0.5) * 70 * scale,
+            vy: -(70 + Math.random() * 105) * scale,
+            r: 1.5 + Math.random() * 2.5,
+            life: 0,
+            dur: 0.5 + Math.random() * 0.4,
+            color: "rgba(216, 232, 240, 0.85)",
+            gravity: 260
+          });
+        }
+      }
+
+      function addScore(pts) {
+        game.score += pts;
+        if (game.score > game.best) {
+          game.best = game.score;
+          saveBest(game.best);
+        }
+        updateHUD();
+      }
+
+      function addPopup(x, y, text, color = "#e6eef2", size = 13) {
+        popups.push({ x: Math.max(54, Math.min(W - 54, x)), y, text, color, size, life: 0, dur: 1.25 });
+      }
+
+      function damageShip() {
+        if (ship.invuln > 0 || game.mode !== "playing") return;
+        game.hull--;
+        game.combo = 1;
+        game.comboTimer = 0;
+        ship.invuln = 1.9;
+        game.shake = 10;
+        game.hitstop = 0.045;
+        sound.playHullHit();
+        spawnSplash(ship.x, surfaceY, 22, 1.4);
+        addPopup(ship.x, surfaceY - 42, "RUMPFTREFFER!", "#e07676", 14);
+        updateHUD();
+        if (game.hull <= 0) endGame();
+      }
+
+      /* =====================================================================
+         7. SPIELFLUSS
+         ===================================================================== */
+      function resetGame() {
+        game.score = 0;
+        game.wave = 1;
+        game.kills = 0;
+        game.intercepts = 0;
+        game.hull = MAX_HULL;
+        game.combo = 1;
+        game.comboTimer = 0;
+        game.hitstop = 0;
+        game.shake = 0;
+        game.overchargeTimer = 0;
+        game.sonarTimer = 1.4;
+        game.dropCooldown = 0;
+
+        ship.x = W * 0.5;
+        ship.vx = 0;
+        ship.tilt = 0;
+        ship.invuln = 0;
+        ship.muzzleFlash = 0;
+
+        subs = []; sinkingSubs = []; bombs = []; torpedoes = [];
+        explosions = []; particles = []; bubbles = []; popups = []; pickups = []; sonarWaves = [];
+
+        startWave(1);
+        updateHUD();
+        updateAmmoHUD();
+      }
+
+      function startGame() {
+        sound.unlock();
+        resetGame();
+        game.mode = "playing";
+        ui.startOverlay.classList.add("hidden");
+        ui.pauseOverlay.classList.add("hidden");
+        ui.overOverlay.classList.add("hidden");
+      }
+
+      function togglePause() {
+        if (game.mode === "playing") {
+          game.mode = "paused";
+          ui.pauseOverlay.classList.remove("hidden");
+        } else if (game.mode === "paused") {
+          game.mode = "playing";
+          ui.pauseOverlay.classList.add("hidden");
+        }
+      }
+
+      function endGame() {
+        game.mode = "over";
+        ui.overScore.textContent = game.score;
+        ui.overBest.textContent = game.best;
+        ui.overWave.textContent = game.wave;
+        ui.overKills.textContent = game.kills;
+        ui.overIntercepts.textContent = game.intercepts;
+        ui.overSub.textContent = game.score >= game.best && game.score > 0
+          ? "Neuer Rekord aufgestellt!"
+          : `Welle ${game.wave} erreicht`;
+        ui.overOverlay.classList.remove("hidden");
+      }
+
+      function updateHUD() {
+        ui.score.textContent = game.score;
+        ui.best.textContent = game.best;
+        ui.startBest.textContent = game.best;
+        ui.wave.textContent = `Welle ${game.wave}`;
+        if (game.combo > 1) {
+          ui.combo.textContent = `x${game.combo}`;
+          ui.combo.classList.add("active");
+        } else {
+          ui.combo.classList.remove("active");
+        }
+        ui.subs.innerHTML = "";
+        game.waveTotalList.forEach((item) => {
+          const dot = document.createElement("span");
+          const cls = SUB_CLASSES[item.type].dotClass;
+          dot.className = "sub-dot" + (cls ? " " + cls : "") + (item.done ? " done" : "");
+          ui.subs.appendChild(dot);
+        });
+        ui.hull.innerHTML = "";
+        for (let i = 0; i < MAX_HULL; i++) {
+          const seg = document.createElement("span");
+          let cls = "hull-seg";
+          if (i >= game.hull) cls += " empty";
+          else if (game.hull <= 1) cls += " low";
+          seg.className = cls;
+          ui.hull.appendChild(seg);
+        }
+      }
+
+      function updateAmmoHUD() {
+        const cap = maxActiveBombs();
+        const used = bombs.length;
+        ui.ammoBar.innerHTML = "";
+        for (let i = 0; i < cap; i++) {
+          const pip = document.createElement("span");
+          pip.className = "ammo-pip" + (game.overchargeTimer > 0 ? " overcharge" : "") + (i >= cap - used ? " used" : "");
+          ui.ammoBar.appendChild(pip);
+        }
+        const disabled = used >= cap;
+        ui.btnDropLeft.classList.toggle("disabled", disabled);
+        ui.btnDropCenter.classList.toggle("disabled", disabled);
+        ui.btnDropRight.classList.toggle("disabled", disabled);
+      }
+
+      /* =====================================================================
+         8. UPDATE-SCHLEIFE
+         ===================================================================== */
+      function update(dt) {
+        game.time += dt;
+
+        for (const c of clouds) {
+          c.x += c.speed * dt;
+          if (c.x - c.w > W) c.x = -c.w;
+        }
+        for (const r of rain) {
+          r.y += r.speed * dt;
+          r.x -= r.speed * 0.14 * dt;
+          if (r.y > surfaceY + 12) {
+            r.y = -18;
+            r.x = Math.random() * (W + 40);
+          }
+        }
+        for (const m of motes) {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.x < 0) m.x = W;
+          if (m.x > W) m.x = 0;
+          if (m.y < surfaceY + 12) m.y = seaBedY - 24;
+          if (m.y > seaBedY - 18) m.y = surfaceY + 16;
+        }
+
+        if (game.bannerTimer > 0) {
+          game.bannerTimer -= dt;
+          if (game.bannerTimer <= 0) ui.waveBanner.classList.remove("show");
+        }
+
+        if (game.mode === "menu") {
+          ship.radarAngle += dt * 1.4;
+          ship.x = W * 0.5 + Math.sin(game.time * 0.24) * Math.min(85, W * 0.2);
+          ship.bobY = Math.sin(game.time * 1.6) * 3;
+          ship.tilt = Math.cos(game.time * 1.4) * 0.028;
+          game.sonarTimer -= dt;
+          if (game.sonarTimer <= 0) {
+            game.sonarTimer = 3.8;
+            triggerSonar();
+          }
+          updateSonar(dt);
+          return;
+        }
+
+        if (game.mode !== "playing") return;
+        if (game.hitstop > 0) { game.hitstop -= dt; return; }
+        if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 22);
+        if (game.dropCooldown > 0) game.dropCooldown -= dt;
+        if (game.overchargeTimer > 0) {
+          game.overchargeTimer -= dt;
+          if (game.overchargeTimer <= 0) updateAmmoHUD();
+        }
+        if (game.comboTimer > 0) {
+          game.comboTimer -= dt;
+          if (game.comboTimer <= 0 && game.combo > 1) {
+            game.combo = 1;
+            updateHUD();
+          }
+        }
+
+        // Ruhige, maritime Schiffsträgheit (~165 px/s)
+        let moveDir = 0;
+        if (keys["ArrowLeft"] || keys["KeyA"] || pointerMove.leftIds.size > 0) moveDir -= 1;
+        if (keys["ArrowRight"] || keys["KeyD"] || pointerMove.rightIds.size > 0) moveDir += 1;
+
+        const maxSpeed = 165;
+        if (pointerMove.dragId !== null && pointerMove.dragTargetX !== null && moveDir === 0) {
+          const diff = pointerMove.dragTargetX - ship.x;
+          const target = Math.max(-maxSpeed, Math.min(maxSpeed, diff * 4.5));
+          ship.vx += (target - ship.vx) * Math.min(1, dt * 4.2);
+        } else {
+          const targetVx = moveDir * maxSpeed;
+          const accel = moveDir !== 0 ? 3.8 : 2.6;
+          ship.vx += (targetVx - ship.vx) * Math.min(1, dt * accel);
+        }
+
+        if (Math.abs(ship.vx) > 10) ship.facing = ship.vx > 0 ? 1 : -1;
+
+        ship.x += ship.vx * dt;
+        const margin = ship.width * 0.5;
+        if (ship.x < margin) { ship.x = margin; ship.vx = 0; }
+        if (ship.x > W - margin) { ship.x = W - margin; ship.vx = 0; }
+
+        ship.bobY = Math.sin(game.time * 1.85 + ship.x * 0.015) * 3.4;
+        ship.tilt = Math.cos(game.time * 1.55 + ship.x * 0.015) * 0.028 + (ship.vx / maxSpeed) * 0.04;
+        ship.radarAngle += dt * 1.8;
+        if (ship.muzzleFlash > 0) ship.muzzleFlash -= dt;
+        if (ship.invuln > 0) ship.invuln -= dt;
+
+        // Schornsteinrauch
+        ship.smokeTimer -= dt;
+        if (ship.smokeTimer <= 0) {
+          ship.smokeTimer = game.hull <= 2 ? 0.09 : 0.16;
+          particles.push({
+            x: ship.x - ship.facing * 12,
+            y: surfaceY - 26 + ship.bobY,
+            vx: -ship.vx * 0.15 - 10,
+            vy: -20 - Math.random() * 10,
+            r: 8 + Math.random() * (game.hull <= 2 ? 8 : 5),
+            life: 0,
+            dur: 1.2 + Math.random() * 0.6,
+            puff: game.hull <= 1 ? atlas.puffDark : atlas.puffLight
+          });
+        }
+
+        game.sonarTimer -= dt;
+        if (game.sonarTimer <= 0) {
+          game.sonarTimer = 3.8;
+          triggerSonar();
+        }
+        updateSonar(dt);
+
+        // Spawning
+        const maxSimultaneous = Math.min(5, 3 + Math.floor(game.wave / 2));
+        if (game.waveQueue.length > 0 && subs.length < maxSimultaneous) {
+          game.spawnTimer -= dt;
+          if (game.spawnTimer <= 0) {
+            spawnSub(game.waveQueue.shift());
+            game.spawnTimer = Math.max(1.3, 2.6 - game.wave * 0.08);
+          }
+        } else if (game.waveQueue.length === 0 && subs.length === 0 && sinkingSubs.length === 0) {
+          game.waveTransitionTimer += dt;
+          if (game.waveTransitionTimer >= 1.6) startWave(game.wave + 1);
+        }
+
+        // Wasserbomben (~66-70 px/s Sinkgeschwindigkeit)
+        for (let i = bombs.length - 1; i >= 0; i--) {
+          const b = bombs[i];
+          b.age += dt;
+          if (!b.inWater) {
+            b.vy += 290 * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.angle += b.spin * dt;
+            if (b.y >= surfaceY + 4) {
+              b.inWater = true;
+              b.vy = 62;
+              b.vx *= 0.25;
+              spawnSplash(b.x, surfaceY, 12, 0.85);
+              sound.playSplash();
+            }
+          } else {
+            b.vx *= Math.pow(0.28, dt);
+            b.vy = Math.min(72, b.vy + 18 * dt);
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.angle = Math.sin(b.age * 3.2) * 0.28;
+            if (Math.random() < 0.35) {
+              bubbles.push({
+                x: b.x + (Math.random() - 0.5) * 6,
+                y: b.y - 6,
+                r: 1.2 + Math.random() * 1.8,
+                vy: 20 + Math.random() * 18,
+                alpha: 0.42
+              });
+            }
+          }
+
+          let trigger = false;
+          if (b.inWater && b.y > surfaceY + 28) {
+            for (const s of subs) {
+              if (Math.abs(b.x - s.x) < s.width * 0.5 && Math.abs(b.y - s.y) < s.height * 0.72 + 10) {
+                trigger = true; break;
+              }
+            }
+            if (!trigger) {
+              for (const t of torpedoes) {
+                if (Math.hypot(b.x - t.x, b.y - t.y) < 28) { trigger = true; break; }
+              }
+            }
+          }
+
+          if (trigger || b.y >= seaBedY - 12 || b.x < -30 || b.x > W + 30) {
+            bombs.splice(i, 1);
+            if (b.x >= -20 && b.x <= W + 20) detonateBomb(b);
+            updateAmmoHUD();
+          }
+        }
+
+        // U-Boote
+        for (const s of subs) {
+          s.wobble += dt * 1.3;
+          s.propPhase += dt * 12;
+          s.x += s.speed * s.dir * dt;
+          if (s.hitFlash > 0) s.hitFlash -= dt;
+          if (s.pingFlash > 0) s.pingFlash = Math.max(0, s.pingFlash - dt * 0.65);
+          if (s.type === "ghost") s.reveal = Math.max(0.16, s.pingFlash);
+
+          const pad = s.width * 0.65;
+          if (s.dir > 0 && s.x > W + pad) s.dir = -1;
+          if (s.dir < 0 && s.x < -pad) s.dir = 1;
+
+          // Leichte Kavitationsblasen am Heck
+          if (Math.random() < 0.25) {
+            bubbles.push({
+              x: s.x - s.dir * (s.width * 0.48),
+              y: s.y + (Math.random() - 0.5) * 4,
+              r: 1 + Math.random() * 1.4,
+              vy: 14 + Math.random() * 10,
+              alpha: 0.35
+            });
+          }
+
+          if (s.hp < s.maxHp && Math.random() < 0.4) {
+            bubbles.push({
+              x: s.x + (Math.random() - 0.5) * s.width * 0.4,
+              y: s.y - s.height * 0.25,
+              r: 1.8 + Math.random() * 2.5,
+              vy: 26 + Math.random() * 20,
+              alpha: 0.55
+            });
+          }
+
+          // Torpedo-Abschuss (~20% langsamer & fair lesbar)
+          s.fireTimer -= dt;
+          if (s.fireTimer <= 0 && s.x > 30 && s.x < W - 30) {
+            const cfg = SUB_CLASSES[s.type];
+            const [minC, maxC] = cfg.fireCooldown;
+            const waveFactor = Math.max(0.68, 1 - (game.wave - 1) * 0.035);
+            s.fireTimer = (minC + Math.random() * (maxC - minC)) * waveFactor;
+
+            let homing = false;
+            let aimVx = 0;
+            if (s.type === "hunter") {
+              aimVx = Math.max(-28, Math.min(28, (ship.x - s.x) * 0.1));
+            } else if (s.type === "cruiser" && game.wave >= 2) {
+              homing = true;
+            }
+            const tSpeed = homing
+              ? 72 + Math.min(18, game.wave * 2)
+              : 84 + Math.min(24, game.wave * 3);
+
+            torpedoes.push({
+              x: s.x + s.dir * (s.width * 0.22),
+              y: s.y - s.height * 0.5,
+              vx: aimVx,
+              vy: -tSpeed,
+              homing,
+              age: 0
+            });
+            sound.playTorpedoLaunch();
+          }
+        }
+
+        // Sinkende U-Boote
+        for (let i = sinkingSubs.length - 1; i >= 0; i--) {
+          const s = sinkingSubs[i];
+          s.y += s.vy * dt;
+          s.angle += s.vAngle * dt;
+          s.alpha -= dt * 0.28;
+          if (Math.random() < 0.45) {
+            bubbles.push({
+              x: s.x + (Math.random() - 0.5) * s.width * 0.5,
+              y: s.y,
+              r: 1.8 + Math.random() * 2.5,
+              vy: 28 + Math.random() * 18,
+              alpha: 0.5
+            });
+          }
+          if (s.alpha <= 0 || s.y > seaBedY) sinkingSubs.splice(i, 1);
+        }
+
+        // Torpedos
+        for (let i = torpedoes.length - 1; i >= 0; i--) {
+          const t = torpedoes[i];
+          t.age += dt;
+          if (t.homing) {
+            const diff = ship.x - t.x;
+            t.vx += Math.max(-1, Math.min(1, diff * 0.012)) * 34 * dt;
+            t.vx = Math.max(-44, Math.min(44, t.vx));
+          }
+          t.x += t.vx * dt;
+          t.y += t.vy * dt;
+          if (Math.random() < 0.6) {
+            bubbles.push({
+              x: t.x + (Math.random() - 0.5) * 3,
+              y: t.y + 8,
+              r: 1 + Math.random() * 1.6,
+              vy: 12,
+              alpha: 0.48
+            });
+          }
+          if (t.y <= surfaceY + 6) {
+            torpedoes.splice(i, 1);
+            if (Math.abs(t.x - ship.x) < ship.width * 0.44) damageShip();
+            else spawnSplash(t.x, surfaceY, 6, 0.55);
+          }
+        }
+
+        // Pickups
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const p = pickups[i];
+          p.life += dt;
+          p.wobble += dt * 2.2;
+          if (p.y > surfaceY + 6) p.y -= 32 * dt;
+          else p.y = surfaceY + 4 + Math.sin(p.wobble) * 2.5;
+          if (p.y <= surfaceY + 26 && Math.abs(p.x - ship.x) < ship.width * 0.52) {
+            pickups.splice(i, 1);
+            sound.playPickup();
+            if (p.kind === "repair") {
+              game.hull = Math.min(MAX_HULL, game.hull + 1);
+              addPopup(ship.x, surfaceY - 40, "REPARATUR +1", "#88c9b4", 13);
+            } else {
+              game.overchargeTimer = 8.0;
+              addPopup(ship.x, surfaceY - 40, "SALVE +BOMBEN", "#7ec4cf", 13);
+            }
+            updateHUD();
+            updateAmmoHUD();
+            continue;
+          }
+          if (p.life > 14) pickups.splice(i, 1);
+        }
+
+        for (let i = explosions.length - 1; i >= 0; i--) {
+          const e = explosions[i];
+          e.life += dt;
+          const p = e.life / e.dur;
+          e.r = e.maxR * Math.pow(p, 0.5);
+          e.alpha = 1 - p;
+          if (p >= 1) explosions.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          if (p.gravity) p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.life >= p.dur) particles.splice(i, 1);
+        }
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.y -= b.vy * dt;
+          if (b.y <= surfaceY) bubbles.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const p = popups[i];
+          p.life += dt;
+          p.y -= 24 * dt;
+          if (p.life >= p.dur) popups.splice(i, 1);
+        }
+      }
+
+      function updateSonar(dt) {
+        for (let i = sonarWaves.length - 1; i >= 0; i--) {
+          const sw = sonarWaves[i];
+          sw.r += 195 * dt;
+          sw.alpha = Math.max(0, 1 - sw.r / sw.maxR) * 0.55;
+          for (const s of subs) {
+            if (Math.abs(Math.hypot(s.x - sw.x, s.y - sw.y) - sw.r) < 18) s.pingFlash = 1.0;
+          }
+          if (sw.r >= sw.maxR) sonarWaves.splice(i, 1);
+        }
+      }
+
+      /* =====================================================================
+         9. ZEICHNEN
+         ===================================================================== */
+      function draw() {
+        ctx.save();
+        if (game.shake > 0) {
+          ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
+        }
+        drawSky();
+        drawUnderwater();
+        drawDepthScale();
+        drawSeaBed();
+        drawSonar();
+        drawMotes();
+        drawBubbles();
+        drawPickups();
+        drawSinkingSubs();
+        drawSubs();
+        drawTorpedoes();
+        drawBombs();
+        drawShip();
+        drawWavesFront();
+        drawRain();
+        drawExplosions();
+        drawParticles();
+        drawPopups();
+        ctx.restore();
+      }
+
+      function drawSky() {
+        const g = ctx.createLinearGradient(0, 0, 0, surfaceY);
+        g.addColorStop(0, "#0f1a24");
+        g.addColorStop(0.55, "#1e303f");
+        g.addColorStop(1, "#334b5c");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, surfaceY + 12);
+
+        // Fahler Mondlicht-Durchbruch
+        const mx = W * 0.72;
+        const my = surfaceY * 0.36;
+        const mg = ctx.createRadialGradient(mx, my, 4, mx, my, 95);
+        mg.addColorStop(0, "rgba(210, 224, 232, 0.22)");
+        mg.addColorStop(1, "rgba(210, 224, 232, 0)");
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mx, my, 95, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wolken
+        for (const c of clouds) {
+          ctx.fillStyle = `rgba(180, 200, 212, ${c.alpha})`;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawUnderwater() {
+        const g = ctx.createLinearGradient(0, surfaceY, 0, H);
+        g.addColorStop(0, "#153d4f");
+        g.addColorStop(0.3, "#0d2b3c");
+        g.addColorStop(0.7, "#071928");
+        g.addColorStop(1, "#040c15");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, surfaceY, W, H - surfaceY);
+
+        // Sanfte Lichtstrahlen
+        for (let i = 0; i < 4; i++) {
+          const bx = W * (0.14 + i * 0.24) + Math.sin(game.time * 0.24 + i) * 20;
+          const rg = ctx.createLinearGradient(bx, surfaceY, bx + 40, seaBedY * 0.76);
+          rg.addColorStop(0, "rgba(140, 198, 212, 0.07)");
+          rg.addColorStop(1, "rgba(140, 198, 212, 0)");
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.moveTo(bx - 20, surfaceY);
+          ctx.lineTo(bx + 24, surfaceY);
+          ctx.lineTo(bx + 85, seaBedY * 0.78);
+          ctx.lineTo(bx - 55, seaBedY * 0.78);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function drawDepthScale() {
+        ctx.save();
+        ctx.font = "600 9px monospace";
+        ctx.fillStyle = "rgba(168, 196, 212, 0.36)";
+        const labels = ["-50m", "-100m", "-150m", "-200m"];
+        const span = maxSubY - (surfaceY + 46);
+        labels.forEach((lbl, i) => {
+          const y = surfaceY + 46 + (i / (labels.length - 1)) * span;
+          ctx.fillRect(8, y, 7, 1);
+          ctx.fillText(lbl, 18, y + 3);
+        });
+        ctx.restore();
+      }
+
+      function drawSeaBed() {
+        // Ferner nebliger Rücken
+        ctx.fillStyle = "rgba(8, 22, 34, 0.65)";
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        farRidge.forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Versunkenes Frachter-Wrack auf Grund
+        ctx.save();
+        ctx.translate(wreckX, seaBedY - 12);
+        ctx.rotate(-0.08);
+        ctx.fillStyle = "#08141e";
+        ctx.beginPath();
+        ctx.moveTo(-48, 4);
+        ctx.lineTo(-42, -10);
+        ctx.lineTo(-10, -10);
+        ctx.lineTo(-8, -22);
+        ctx.lineTo(8, -22);
+        ctx.lineTo(12, -10);
+        ctx.lineTo(48, -14);
+        ctx.lineTo(42, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Seetang
+        ctx.strokeStyle = "rgba(22, 56, 54, 0.65)";
+        ctx.lineWidth = 2.2;
+        for (const k of kelp) {
+          const sway = Math.sin(game.time * 1.1 + k.phase) * 8;
+          ctx.beginPath();
+          ctx.moveTo(k.x, seaBedY - 4);
+          ctx.quadraticCurveTo(k.x + sway, seaBedY - k.h * 0.5, k.x + sway * 1.3, seaBedY - k.h);
+          ctx.stroke();
+        }
+
+        // Vordergrund-Grund
+        ctx.fillStyle = "#050d15";
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        seaBedPoints.forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawSonar() {
+        for (const sw of sonarWaves) {
+          ctx.strokeStyle = `rgba(126, 196, 207, ${sw.alpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI);
+          ctx.stroke();
+        }
+      }
+
+      function drawMotes() {
+        for (const m of motes) {
+          ctx.fillStyle = `rgba(176, 212, 224, ${m.alpha})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawBubbles() {
+        for (const b of bubbles) {
+          ctx.strokeStyle = `rgba(195, 228, 240, ${b.alpha})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      function drawShip() {
+        if (!atlas || !atlas.destroyer) return;
+        const sp = atlas.destroyer;
+        ctx.save();
+        if (ship.invuln > 0 && Math.floor(game.time * 12) % 2 === 0) ctx.globalAlpha = 0.55;
+        ctx.translate(ship.x, surfaceY + ship.bobY);
+        ctx.rotate(ship.tilt);
+        ctx.scale(ship.facing, 1);
+
+        ctx.drawImage(sp.canvas, -sp.w / 2, -sp.waterY, sp.w, sp.h);
+
+        // Rotierende Radar-Antenne
+        const rw = Math.cos(ship.radarAngle) * 7.5;
+        ctx.strokeStyle = "#b8ccd6";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-rw, -36);
+        ctx.lineTo(rw, -36);
+        ctx.stroke();
+
+        // Mündungsblitz
+        if (ship.muzzleFlash > 0) {
+          ctx.fillStyle = "rgba(255, 214, 130, 0.78)";
+          ctx.beginPath();
+          ctx.arc(ship.flashOffset * ship.facing, -12, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawWavesFront() {
+        ctx.save();
+        ctx.strokeStyle = "rgba(205, 226, 236, 0.36)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 14) {
+          const y = surfaceY + Math.sin(x * 0.025 + game.time * 1.7) * 3 + Math.cos(x * 0.014 - game.time * 1.1) * 1.8;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSubs() {
+        if (!atlas) return;
+        for (const s of subs) {
+          const sp = atlas.subs[s.type];
+          ctx.save();
+          ctx.translate(s.x, s.y + Math.sin(s.wobble) * 2.2);
+          ctx.scale(s.dir, 1);
+          ctx.globalAlpha = s.type === "ghost" ? s.reveal : 1;
+
+          ctx.drawImage(sp.canvas, -sp.w / 2, -sp.h * 0.62, sp.w, sp.h);
+
+          // Animierter Bronze-Propeller am Heck
+          const py = Math.sin(s.propPhase) * 3.8;
+          ctx.strokeStyle = "#b08e4c";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-sp.w * 0.45, -py);
+          ctx.lineTo(-sp.w * 0.45, py);
+          ctx.stroke();
+
+          if (s.pingFlash > 0.2) {
+            ctx.strokeStyle = `rgba(126, 196, 207, ${s.pingFlash * 0.5})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, sp.w * 0.52, sp.h * 0.52, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawSinkingSubs() {
+        if (!atlas) return;
+        for (const s of sinkingSubs) {
+          const sp = atlas.subs[s.type];
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, s.alpha);
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.angle);
+          ctx.scale(s.dir, 1);
+          ctx.drawImage(sp.canvas, -sp.w / 2, -sp.h * 0.62, sp.w, sp.h);
+          ctx.restore();
+        }
+      }
+
+      function drawTorpedoes() {
+        if (!atlas) return;
+        for (const t of torpedoes) {
+          ctx.save();
+          if (t.y - surfaceY < 160) {
+            ctx.strokeStyle = "rgba(217, 91, 91, 0.22)";
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(t.x, t.y - 8);
+            ctx.lineTo(t.x + t.vx * 0.35, surfaceY + 4);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.translate(t.x, t.y);
+          ctx.rotate(Math.atan2(t.vy, t.vx) + Math.PI * 0.5);
+          const sp = t.homing ? atlas.torpedoHoming : atlas.torpedoStd;
+          ctx.drawImage(sp.canvas, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+          ctx.restore();
+        }
+      }
+
+      function drawBombs() {
+        if (!atlas || !atlas.bomb) return;
+        const sp = atlas.bomb;
+        for (const b of bombs) {
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.angle);
+          ctx.drawImage(sp.canvas, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+          ctx.restore();
+        }
+      }
+
+      function drawPickups() {
+        for (const p of pickups) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          const isRepair = p.kind === "repair";
+          ctx.fillStyle = isRepair ? "rgba(61, 125, 110, 0.9)" : "rgba(44, 96, 124, 0.9)";
+          ctx.strokeStyle = "#d8e7ee";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.font = "800 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(isRepair ? "+" : "»", 0, 0.5);
+          ctx.restore();
+        }
+      }
+
+      function drawRain() {
+        ctx.strokeStyle = "rgba(186, 208, 220, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const r of rain) {
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - r.len * 0.14, r.y + r.len);
+        }
+        ctx.stroke();
+      }
+
+      function drawExplosions() {
+        for (const e of explosions) {
+          ctx.strokeStyle = `rgba(220, 190, 130, ${e.alpha * 0.85})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r);
+          g.addColorStop(0, `rgba(255, 232, 185, ${e.alpha * 0.65})`);
+          g.addColorStop(0.5, `rgba(201, 120, 56, ${e.alpha * 0.36})`);
+          g.addColorStop(1, "rgba(201, 120, 56, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          const alpha = 1 - p.life / p.dur;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+          if (p.puff) {
+            const size = p.r * (1 + (p.life / p.dur) * 0.8);
+            ctx.drawImage(p.puff.canvas, p.x - size / 2, p.y - size / 2, size, size);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawPopups() {
+        ctx.save();
+        ctx.textAlign = "center";
+        for (const p of popups) {
+          const alpha = 1 - p.life / p.dur;
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.font = `800 ${p.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.fillStyle = "#040c15";
+          ctx.fillText(p.text, p.x + 1, p.y + 1);
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+        }
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         10. INPUT
+         ===================================================================== */
+      function bindHoldButton(btn, setRef) {
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          sound.unlock();
+          btn.setPointerCapture(e.pointerId);
+          setRef.add(e.pointerId);
+          btn.classList.add("active");
+        });
+        const release = (e) => {
+          setRef.delete(e.pointerId);
+          if (setRef.size === 0) btn.classList.remove("active");
+        };
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("lostpointercapture", release);
+      }
+
+      function bindDropButton(btn, dirMode) {
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          btn.classList.add("active");
+          dropBomb(dirMode);
+        });
+        const release = () => btn.classList.remove("active");
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+      }
+
+      bindHoldButton(ui.btnLeft, pointerMove.leftIds);
+      bindHoldButton(ui.btnRight, pointerMove.rightIds);
+      bindDropButton(ui.btnDropLeft, -1);
+      bindDropButton(ui.btnDropCenter, 0);
+      bindDropButton(ui.btnDropRight, 1);
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (game.mode !== "playing") return;
+        sound.unlock();
+        if (e.clientY <= surfaceY + 75) {
+          pointerMove.dragId = e.pointerId;
+          pointerMove.dragTargetX = e.clientX;
+        }
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (pointerMove.dragId === e.pointerId) pointerMove.dragTargetX = e.clientX;
+      });
+      const endDrag = (e) => {
+        if (pointerMove.dragId === e.pointerId) { pointerMove.dragId = null; pointerMove.dragTargetX = null; }
+      };
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+        if (e.code === "KeyP" || e.code === "Escape") togglePause();
+        else if (e.code === "KeyM") toggleMute();
+        else if (game.mode === "playing") {
+          if (e.code === "Space" || e.code === "ArrowDown" || e.code === "KeyS" || e.code === "KeyK") {
+            e.preventDefault(); dropBomb(0);
+          } else if (e.code === "KeyQ" || e.code === "KeyJ") {
+            dropBomb(-1);
+          } else if (e.code === "KeyE" || e.code === "KeyL") {
+            dropBomb(1);
+          }
+        }
+      });
+      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+      function toggleMute() {
+        sound.unlock();
+        sound.setMuted(!sound.muted);
+        ui.iconSound.innerHTML = sound.muted
+          ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
+          : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
+      }
+
+      ui.btnStart.addEventListener("click", startGame);
+      ui.btnResume.addEventListener("click", togglePause);
+      ui.btnRestartPause.addEventListener("click", startGame);
+      ui.btnRestart.addEventListener("click", startGame);
+      ui.btnPause.addEventListener("click", togglePause);
+      ui.btnMute.addEventListener("click", toggleMute);
+      window.addEventListener("resize", resize);
+
+      let lastTime = 0;
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min((ts - lastTime) / 1000, 0.05);
+        lastTime = ts;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("load", () => {
+        resize();
+        updateHUD();
+        updateAmmoHUD();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
