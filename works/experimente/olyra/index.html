@@ -1383,13 +1383,23 @@
       .start-top-row { justify-content: center; align-self: end; }
       .start-actions { align-self: start; }
     }
+    .backup-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .backup-actions button { flex: 1; min-height: 42px; padding: 6px; font-size: .82rem; }
+    #modal-levels .modal-card { overflow-y: auto; }
+    #level-grid { min-height: 80px; }
+    #save-warning {
+      position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 200; width: min(94%, 390px); padding: 10px; text-align: center;
+      border: 1px solid #d8a956; border-radius: 12px; background: #281911; color: #ffe2af;
+    }
   </style>
 </head>
 <body>
   <canvas id="fx-canvas"></canvas>
   <div class="pour-overlay" id="pour-overlay"></div>
 
-  <div class="app-shell">
+  <button id="save-warning" role="alert" hidden></button>
+  <div class="app-shell" inert>
     <!-- Start Screen -->
     <section class="start-screen" id="start-screen" aria-label="Olyra">
       <div class="start-top-row">
@@ -1516,6 +1526,11 @@
           <button class="lang-opt" data-lang="en" type="button">EN</button>
         </div>
       </div>
+      <div class="backup-actions">
+        <button id="export-save" class="btn-secondary"></button>
+        <button id="import-save" class="btn-secondary"></button>
+        <input type="file" id="save-file" accept=".json,application/json" hidden>
+      </div>
       <button class="reset-link" id="btn-reset-progress">Fortschritt zurücksetzen</button>
     </div>
   </div>
@@ -1583,6 +1598,11 @@
         de: {
           tagline: "Alchemie-Sortierspiel",
           play: "Spielen",
+          backup: "Stand sichern",
+          restore: "Stand laden",
+          replaceSave: lvl => `Sicherung bis Level ${lvl} laden? Sie ersetzt deinen aktuellen Spielstand.`,
+          invalidSave: "Diese Datei ist keine gültige Olyra-Sicherung.",
+          saveFailed: "Speichern fehlgeschlagen. Sichere deinen Stand über die Level-Auswahl. Zum Schließen tippen.",
           continueBtn: (lvl) => `Weiter · Level ${lvl}`,
           levelsBtn: "Level-Auswahl",
           starsProgress: (stars, lvl) => `★ ${stars} · Level ${lvl}`,
@@ -1665,6 +1685,11 @@
         en: {
           tagline: "Alchemy Sorting Puzzle",
           play: "Play",
+          backup: "Back up save",
+          restore: "Load save",
+          replaceSave: lvl => `Load backup up to level ${lvl}? It will replace your current progress.`,
+          invalidSave: "This file is not a valid Olyra backup.",
+          saveFailed: "Could not save. Back up your game from Levels. Tap to dismiss.",
           continueBtn: (lvl) => `Continue · Level ${lvl}`,
           levelsBtn: "Levels",
           starsProgress: (stars, lvl) => `★ ${stars} · Level ${lvl}`,
@@ -2676,22 +2701,71 @@
         lang: (typeof navigator !== "undefined" && navigator.language && navigator.language.toLowerCase().startsWith("en")) ? "en" : "de"
       };
 
-      function loadSave() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-          if (!raw) return { ...defaultSave, seenModes: {} };
-          const parsed = JSON.parse(raw);
-          return {
-            ...defaultSave,
-            ...parsed,
-            bestMoves: parsed.bestMoves || {},
-            bestStars: parsed.bestStars || {},
-            seenModes: parsed.seenModes || {},
-            lang: parsed.lang === "en" || parsed.lang === "de" ? parsed.lang : defaultSave.lang
-          };
-        } catch (_) {
-          return { ...defaultSave, seenModes: {} };
+      function freshSave() {
+        return { ...defaultSave, bestMoves: {}, bestStars: {}, seenModes: {}, actions: [], savedAt: 0 };
+      }
+
+      // Keep old scores and settings. Older versions left the completed level selected.
+      function decodeSave(raw) {
+        const data = JSON.parse(raw);
+        if (!data || !Number.isSafeInteger(data.highestUnlocked) || data.highestUnlocked < 1 ||
+            data.highestUnlocked > 100000) throw Error("Invalid level");
+        const result = freshSave();
+        result.highestUnlocked = data.highestUnlocked;
+        result.currentLevel = Number.isInteger(data.currentLevel) && data.currentLevel > 0 &&
+          data.currentLevel <= data.highestUnlocked ? data.currentLevel : data.highestUnlocked;
+        for (const key of ["bestMoves", "bestStars"]) {
+          for (const [level, value] of Object.entries(data[key] || {})) {
+            if (/^[1-9]\d*$/.test(level) && +level <= result.highestUnlocked && Number.isSafeInteger(value) &&
+                value > 0 && (key !== "bestStars" || value <= 3)) result[key][level] = value;
+          }
         }
+        for (const key of ["soundOn", "symbolsOn", "tutorialDone"]) {
+          if (typeof data[key] === "boolean") result[key] = data[key];
+        }
+        if (data.lang === "de" || data.lang === "en") result.lang = data.lang;
+        if (data.seenModes && typeof data.seenModes === "object") result.seenModes = data.seenModes;
+        if (Number.isSafeInteger(data.savedAt)) result.savedAt = data.savedAt;
+        if (Array.isArray(data.actions)) {
+          result.actions = data.actions;
+        } else if (result.currentLevel < result.highestUnlocked) {
+          result.currentLevel = data.highestUnlocked;
+        }
+        return result;
+      }
+
+      // WebKit can suspend a home-screen app without firing an unload handler.
+      // Keep the synchronous write and mirror it in a separate IndexedDB store.
+      let database;
+      function readMirror() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open("Olyra", 1);
+          request.onupgradeneeded = () => request.result.createObjectStore("saves");
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            database = request.result;
+            database.onversionchange = () => { database.close(); database = null; };
+            const read = database.transaction("saves").objectStore("saves").get("current");
+            read.onsuccess = () => resolve(read.result);
+            read.onerror = () => reject(read.error);
+          };
+        });
+      }
+
+      async function loadSave() {
+        const candidates = [];
+        function consider(raw) {
+          if (!raw) return;
+          try { candidates.push(decodeSave(raw)); } catch { warnSave(); }
+        }
+        try {
+          consider(localStorage.getItem(STORAGE_KEY));
+          if (!candidates.length) consider(localStorage.getItem(LEGACY_STORAGE_KEY));
+        } catch { /* IndexedDB may still be available. */ }
+        try {
+          consider(await Promise.race([readMirror(), new Promise(resolve => setTimeout(resolve, 1800))]));
+        } catch { /* localStorage may still be available. */ }
+        return candidates.sort((a, b) => b.savedAt - a.savedAt)[0] || freshSave();
       }
 
       function T() {
@@ -2711,14 +2785,33 @@
         return dict[label] || label;
       }
 
-      function persistSave() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
-        } catch (_) {}
+      const warning = document.getElementById("save-warning");
+      warning.onclick = () => { warning.hidden = true; };
+      function warnSave() {
+        warning.textContent = T().saveFailed;
+        warning.hidden = false;
       }
 
-      let save = loadSave();
-      sound.enabled = save.soundOn;
+      function persistSave() {
+        save.savedAt = Math.max(Date.now(), save.savedAt + 1);
+        const raw = JSON.stringify(save);
+        let stored = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, raw);
+          stored = true;
+        } catch { /* Try the mirror below. */ }
+        if (database) {
+          try {
+            const tx = database.transaction("saves", "readwrite");
+            tx.onabort = () => { if (!stored) warnSave(); };
+            tx.objectStore("saves").put(raw, "current");
+            return;
+          } catch { /* The connection may have closed while backgrounded. */ }
+        }
+        if (!stored) warnSave();
+      }
+
+      let save = freshSave();
 
       const state = {
         level: save.currentLevel || 1,
@@ -2800,7 +2893,7 @@
 
       function updateStartScreen() {
         const t = T();
-        const hasProgress = save.highestUnlocked > 1 || Object.keys(save.bestMoves).length > 0;
+        const hasProgress = save.actions.length > 0 || save.highestUnlocked > 1 || Object.keys(save.bestMoves).length > 0;
         const totalStars = Object.values(save.bestStars).reduce((sum, s) => sum + (s || 0), 0);
         dom.startTagline.textContent = t.tagline;
         dom.btnStartPlay.textContent = hasProgress ? t.continueBtn(state.level) : t.play;
@@ -2847,6 +2940,8 @@
         dom.levelsTitle.textContent = t.levelsTitle;
         dom.btnCloseLevels.setAttribute("aria-label", t.ariaClose);
         dom.btnResetProgress.textContent = t.resetProgress;
+        document.getElementById("export-save").textContent = t.backup;
+        document.getElementById("import-save").textContent = t.restore;
 
         dom.victoryTitle.textContent = t.victoryTitle;
         dom.vLabelMoves.textContent = t.statMoves;
@@ -2871,7 +2966,12 @@
         dom.startScreen.classList.remove("hidden");
       }
 
+      let requestedPersistence = false;
       function hideStartScreen() {
+        if (!requestedPersistence) {
+          requestedPersistence = true;
+          navigator.storage?.persist?.().catch(() => {});
+        }
         dom.startScreen.inert = true;
         dom.startScreen.classList.add("hidden");
         requestAnimationFrame(() => applyResponsiveDimensions());
@@ -3176,10 +3276,58 @@
       /* =====================================================================
          GAME FLOW & POURING
       ===================================================================== */
-      function startLevel(level) {
+      function snapshot(board = state) {
+        return {
+          flasks: cloneFlasks(board.flasks),
+          capacities: board.capacities.slice(),
+          hiddenCounts: board.hiddenCounts.slice(),
+          locks: cloneLocks(board.locks),
+          filters: board.filters.slice(),
+          bonusUsed: board.bonusUsed,
+          moves: board.moves
+        };
+      }
+
+      function addBonus(board = state) {
+        board.flasks.push([]);
+        board.capacities.push(board.colorSize);
+        board.hiddenCounts.push(0);
+        board.locks.push(null);
+        board.filters.push(null);
+        board.bonusUsed = true;
+      }
+
+      // Levels are seeded. Replaying only the accepted gestures restores undo,
+      // including revealed layers, opened locks and the optional extra flask.
+      function replay(actions, board = state) {
+        for (const action of actions) {
+          if (isBoardSolved(board.flasks, board.colorSize)) return false;
+          if (action === "bonus" && !board.bonusUsed) {
+            board.history.push(snapshot(board));
+            addBonus(board);
+            continue;
+          }
+          if (!Array.isArray(action) || action.length !== 2 || !action.every(Number.isInteger)) return false;
+          const [a, b] = action;
+          const src = board.flasks[a], dst = board.flasks[b];
+          if (!src?.length || !dst || a === b || board.locks[a] || board.locks[b] ||
+              isFlaskComplete(src, board.colorSize) || isFlaskComplete(dst, board.colorSize) ||
+              dst.length >= board.capacities[b] || (dst.length && dst.at(-1) !== src.at(-1)) ||
+              (board.filters[b] !== null && board.filters[b] !== src.at(-1))) return false;
+          board.history.push(snapshot(board));
+          applyMoveSim(board.flasks, board.hiddenCounts, board.locks, a, b, board.capacities, board.colorSize);
+          board.moves++;
+        }
+        return true;
+      }
+
+      function startLevel(level, resume = false) {
         state.level = level;
         save.currentLevel = level;
-        persistSave();
+        if (!resume) {
+          save.actions = [];
+          persistSave();
+        }
 
         const generated = generateLevel(level);
         state.cfg = generated.cfg;
@@ -3202,9 +3350,20 @@
         state.justUnlocked = [];
         clearHint();
 
+        if (resume && save.actions.length) {
+          if (!replay(save.actions)) return startLevel(level);
+          if (isBoardSolved(state.flasks, state.colorSize)) {
+            recordVictory();
+            return startLevel(save.currentLevel, true);
+          }
+          save.tutorialDone = true;
+          checkWinOrDeadlock();
+        }
         renderBoard();
 
-        if (level === 1 && !save.tutorialDone) {
+        if (state.deadlocked) {
+          showStatus(T().deadlockMsg, "warn");
+        } else if (level === 1 && !save.tutorialDone) {
           showStatus(T().tutSelect);
         } else if (state.cfg.type !== "classic" && !save.seenModes[state.cfg.type]) {
           save.seenModes[state.cfg.type] = true;
@@ -3326,16 +3485,10 @@
         const space = state.capacities[toIdx] - dst.length;
         const amount = Math.min(srcRun, space);
 
-        // Full snapshot for Undo (including capacities, locks, hiddenCounts, filters)
-        state.history.push({
-          flasks: cloneFlasks(state.flasks),
-          capacities: state.capacities.slice(),
-          hiddenCounts: state.hiddenCounts.slice(),
-          locks: cloneLocks(state.locks),
-          filters: state.filters.slice(),
-          bonusUsed: state.bonusUsed,
-          moves: state.moves
-        });
+        // Commit before the animation so closing mid-pour cannot drop the move.
+        state.history.push(snapshot());
+        save.actions.push([fromIdx, toIdx]);
+        persistSave();
 
         state.selected = null;
         state.isPouring = true;
@@ -3507,6 +3660,11 @@
         sound.playVictory();
         vibrate([20, 40, 25, 40, 35]);
 
+        const stars = recordVictory();
+        showVictory(stars);
+      }
+
+      function recordVictory() {
         // Star rating based on REAL Par moves + Bonus flask usage
         const stars = (state.moves <= state.parMoves && !state.bonusUsed)
           ? 3
@@ -3525,8 +3683,13 @@
         if (state.level >= save.highestUnlocked) {
           save.highestUnlocked = state.level + 1;
         }
+        save.currentLevel = state.level + 1;
+        save.actions = [];
         persistSave();
+        return stars;
+      }
 
+      function showVictory(stars) {
         dom.vMoves.textContent = state.moves;
         dom.vPar.textContent = state.parMoves;
         dom.vBest.textContent = save.bestMoves[state.level];
@@ -3551,6 +3714,8 @@
         if (state.isPouring || state.history.length === 0 || state.won) return;
         clearHint();
         const prev = state.history.pop();
+        save.actions.pop();
+        persistSave();
         state.flasks = prev.flasks;
         state.capacities = prev.capacities;
         state.hiddenCounts = prev.hiddenCounts;
@@ -3578,21 +3743,10 @@
         sound.unlock();
         if (state.bonusUsed || state.isPouring || state.won) return;
         clearHint();
-        state.history.push({
-          flasks: cloneFlasks(state.flasks),
-          capacities: state.capacities.slice(),
-          hiddenCounts: state.hiddenCounts.slice(),
-          locks: cloneLocks(state.locks),
-          filters: state.filters.slice(),
-          bonusUsed: state.bonusUsed,
-          moves: state.moves
-        });
-        state.flasks.push([]);
-        state.capacities.push(state.colorSize);
-        state.hiddenCounts.push(0);
-        state.locks.push(null);
-        state.filters.push(null);
-        state.bonusUsed = true;
+        state.history.push(snapshot());
+        addBonus();
+        save.actions.push("bonus");
+        persistSave();
         state.deadlocked = false;
         sound.playSeal();
         vibrate(16);
@@ -3697,7 +3851,7 @@
             const lvl = parseInt(btn.dataset.lvl, 10);
             dom.modalLevels.classList.remove("open");
             hideStartScreen();
-            startLevel(lvl);
+            startLevel(lvl, lvl === save.currentLevel);
           });
         });
       }
@@ -3719,7 +3873,7 @@
       });
       dom.btnHome.addEventListener("click", () => {
         sound.unlock();
-        if (state.isPouring) return;
+        if (state.isPouring || state.won) return;
         clearHint();
         showStartScreen();
       });
@@ -3733,6 +3887,7 @@
       });
 
       dom.btnLevelMenu.addEventListener("click", () => {
+        if (state.isPouring || state.won) return;
         sound.unlock();
         openLevelMenu();
       });
@@ -3749,9 +3904,8 @@
       dom.btnConfirmNo.addEventListener("click", () => dom.modalConfirm.classList.remove("open"));
       dom.btnConfirmYes.addEventListener("click", () => {
         const keepLang = save.lang;
-        save = { ...defaultSave, lang: keepLang, bestMoves: {}, bestStars: {}, seenModes: {} };
+        save = { ...freshSave(), lang: keepLang };
         sound.enabled = save.soundOn;
-        persistSave();
         dom.modalConfirm.classList.remove("open");
         startLevel(1);
         updateStartScreen();
@@ -3769,10 +3923,64 @@
         startLevel(state.level);
       });
 
-      // Boot
-      startLevel(state.level);
-      applyLanguage(save.lang, true);
-      showStartScreen();
+      // A Safari tab and a home-screen installation can have separate storage.
+      document.getElementById("export-save").onclick = async () => {
+        const file = new File([JSON.stringify({ olyra: 1, save })], "Olyra-Level-" + save.currentLevel + ".json", { type: "application/json" });
+        try {
+          if (navigator.canShare?.({ files: [file] })) {
+            await navigator.share({ files: [file] });
+            return;
+          }
+        } catch (error) {
+          if (error.name === "AbortError") return;
+        }
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(file);
+        link.download = file.name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      };
+      const saveFile = document.getElementById("save-file");
+      document.getElementById("import-save").onclick = () => saveFile.click();
+      saveFile.onchange = async () => {
+        const file = saveFile.files[0];
+        saveFile.value = "";
+        if (!file) return;
+        let incoming;
+        try {
+          if (file.size > 2000000) throw Error();
+          const backup = JSON.parse(await file.text());
+          if (backup.olyra !== 1 || !Array.isArray(backup.save.actions) || backup.save.actions.length > 10000) throw Error();
+          incoming = decodeSave(JSON.stringify(backup.save));
+          if (incoming.currentLevel !== backup.save.currentLevel ||
+              JSON.stringify(incoming.bestMoves) !== JSON.stringify(backup.save.bestMoves) ||
+              JSON.stringify(incoming.bestStars) !== JSON.stringify(backup.save.bestStars)) throw Error();
+          // Validate the entire move list on an isolated board before replacing a save.
+          const test = { ...generateLevel(incoming.currentLevel), moves: 0, history: [], bonusUsed: false };
+          if (!replay(incoming.actions, test)) throw Error();
+        } catch {
+          alert(T().invalidSave);
+          return;
+        }
+        if (!confirm(T().replaceSave(incoming.highestUnlocked))) return;
+        save = { ...incoming, lang: save.lang, savedAt: save.savedAt };
+        dom.modalLevels.classList.remove("open");
+        restoreGame();
+        persistSave();
+      };
+
+      function restoreGame() {
+        sound.enabled = save.soundOn;
+        startLevel(save.currentLevel, true);
+        applyLanguage(save.lang, true);
+        showStartScreen();
+      }
+
+      loadSave().then(loaded => {
+        save = loaded;
+        restoreGame();
+        document.querySelector(".app-shell").inert = false;
+      });
     })();
   </script>
 </body>
