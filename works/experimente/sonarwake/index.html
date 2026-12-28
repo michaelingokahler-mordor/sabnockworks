@@ -553,6 +553,7 @@
     }
   </style>
 <link rel="stylesheet" href="../language.css">
+<link rel="stylesheet" href="../save.css">
 <style>
 #startOverlay .lang-switch { margin-block: 6px; }
 @media (max-height: 610px) {
@@ -709,6 +710,7 @@
   </div>
 
   <script src="../language.js"></script>
+<script src="../save.js"></script>
   <script>
     (() => {
       "use strict";
@@ -745,6 +747,7 @@
         "Wasserbombe Bug": "Launch depth charge ahead"
       }, [".title-art", "#pauseOverlay h2"]);
       const { pick } = lang;
+      let saves;
 
 
       /* =====================================================================
@@ -1668,6 +1671,7 @@
         ship.flashOffset = offsetX;
         game.dropCooldown = game.overchargeTimer > 0 ? 0.22 : 0.34;
         sound.playLaunch();
+        saves?.checkpoint();
         if (dirMode === 0) {
           spawnSplash(ship.x, surfaceY, 10, 0.72);
           sound.playSplash();
@@ -1894,11 +1898,13 @@
         ui.startOverlay.classList.add("hidden");
         ui.pauseOverlay.classList.add("hidden");
         ui.overOverlay.classList.add("hidden");
+        saves?.checkpoint();
       }
 
       function togglePause() {
         if (game.mode === "playing") {
           game.mode = "paused";
+          saves?.checkpoint();
           ui.pauseOverlay.classList.remove("hidden");
         } else if (game.mode === "paused") {
           game.mode = "playing";
@@ -1908,6 +1914,7 @@
 
       function endGame() {
         game.mode = "over";
+        saves?.checkpoint();
         ui.overScore.textContent = game.score;
         ui.overBest.textContent = game.best;
         ui.overWave.textContent = game.wave;
@@ -2773,6 +2780,10 @@
       function toggleMute() {
         sound.unlock();
         sound.setMuted(!sound.muted);
+        renderMute();
+        saves.checkpoint();
+      }
+      function renderMute() {
         ui.iconSound.innerHTML = sound.muted
           ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>`
           : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
@@ -2806,6 +2817,62 @@
         updateHUD();
         if (bannerMessage) renderBanner();
       };
+
+      saves = mobileSave('sonarwake', lang, {
+        start: '#btnStart', menus: ['.title-art + .lang-switch', '#pauseOverlay .lang-switch'],
+        atTitle: () => game.mode === 'menu',
+        running: () => game.mode === 'playing',
+        suspend() {
+          for (const key in keys) keys[key] = false;
+          pointerMove.leftIds.clear();
+          pointerMove.rightIds.clear();
+          pointerMove.dragId = pointerMove.dragTargetX = null;
+          if (game.mode === 'playing') togglePause();
+        },
+        profile: () => ({ best: game.best, muted: sound.muted }),
+        apply(p) {
+          game.best = Math.max(game.best, p.best);
+          sound.setMuted(p.muted);
+          renderMute();
+          updateHUD();
+        },
+        snapshot: () => game.mode === 'over' ? null : {
+          game, ship, subs, sinkingSubs, bombs, torpedoes, explosions, pickups, sonarWaves,
+          bannerMessage, W, surfaceY, maxSubY
+        },
+        valid(p, r) {
+          const known = type => typeof type === 'string' && Object.hasOwn(SUB_CLASSES, type);
+          return Number.isFinite(p.best) && typeof p.muted === 'boolean' && (r === null ||
+            (saveScalars(r.game, game) && ['paused','playing'].includes(r.game.mode) &&
+             r.game.hull > 0 && saveScalars(r.ship, ship) && saveNumbers(r, ['W','surfaceY','maxSubY']) &&
+             r.W > 0 && r.maxSubY > r.surfaceY && r.game.waveQueue.every(known) &&
+             r.game.waveTotalList.every(item => known(item.type)) &&
+             [r.subs,r.sinkingSubs,r.bombs,r.torpedoes,r.explosions,r.pickups,r.sonarWaves].every(savePositions) &&
+             [...r.subs, ...r.sinkingSubs].every(sub => known(sub.type))));
+        },
+        describe: r => pick('Welle ', 'Wave ') + r.game.wave,
+        resume(r) {
+          sound.unlock();
+          Object.assign(game, r.game, { best: game.best, mode: 'playing' });
+          Object.assign(ship, r.ship);
+          ({ subs, sinkingSubs, bombs, torpedoes, explosions, pickups, sonarWaves, bannerMessage } = r);
+          ship.x *= W / r.W;
+          for (const items of [subs, sinkingSubs, bombs, torpedoes, explosions, pickups, sonarWaves]) {
+            for (const item of items) {
+              item.x *= W / r.W;
+              item.y = surfaceY + (item.y - r.surfaceY) * (maxSubY - surfaceY) / (r.maxSubY - r.surfaceY);
+            }
+          }
+          if (game.bannerTimer > 0) {
+            renderBanner();
+            ui.waveBanner.classList.add('show');
+          }
+          ui.startOverlay.classList.add('hidden');
+          updateHUD();
+          updateAmmoHUD();
+          lastTime = performance.now();
+        }
+      });
     })();
   </script>
 </body>

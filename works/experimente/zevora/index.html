@@ -556,6 +556,7 @@
     }
   </style>
 <link rel="stylesheet" href="../language.css">
+<link rel="stylesheet" href="../save.css">
 </head>
 <body>
 <div id="app">
@@ -699,6 +700,7 @@
 </div>
 
 <script src="../language.js"></script>
+<script src="../save.js"></script>
 <script>
 (() => {
   'use strict';
@@ -726,6 +728,7 @@
     "Steuerungsfeld für Vaus": "Paddle controls"
   }, [".title-art", "#overlay-pause h2"]);
   const { pick } = lang;
+  let saves;
 
 
   /* =====================================================================
@@ -807,7 +810,7 @@
   class SoundEngine {
     constructor() {
       this.ctx = null;
-      this.muted = localStorage.getItem(STORAGE_MUTE) === '1';
+      try { this.muted = localStorage.getItem(STORAGE_MUTE) === '1'; } catch { this.muted = false; }
     }
     unlock() {
       if (!this.ctx) {
@@ -820,7 +823,7 @@
     }
     setMuted(m) {
       this.muted = !!m;
-      localStorage.setItem(STORAGE_MUTE, this.muted ? '1' : '0');
+      try { localStorage.setItem(STORAGE_MUTE, this.muted ? '1' : '0'); } catch {}
     }
     toggle() {
       this.setMuted(!this.muted);
@@ -1161,7 +1164,7 @@
   const state = {
     mode: 'MENU', // 'MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_CLEAR' | 'WARP_OUT' | 'GAMEOVER'
     score: 0,
-    high: parseInt(localStorage.getItem(STORAGE_HIGH) || '0', 10) || 0,
+    high: (() => { try { return parseInt(localStorage.getItem(STORAGE_HIGH), 10) || 0; } catch { return 0; } })(),
     newRecord: false,
     lives: 3,
     round: 1,
@@ -1291,7 +1294,7 @@
     if (state.score > state.high) {
       state.high = state.score;
       state.newRecord = true;
-      localStorage.setItem(STORAGE_HIGH, String(state.high));
+      try { localStorage.setItem(STORAGE_HIGH, String(state.high)); } catch {}
     }
     if (x !== undefined && y !== undefined) {
       state.popups.push({
@@ -1394,6 +1397,7 @@
     state.mode = 'PLAYING';
     hideAllOverlays();
     loadRound(1);
+    saves?.checkpoint();
   }
 
   function hideAllOverlays() {
@@ -1413,7 +1417,10 @@
         did = true;
       }
     }
-    if (did) sfx.paddleHit();
+    if (did) {
+      sfx.paddleHit();
+      saves.checkpoint();
+    }
     updateHUD();
   }
 
@@ -1958,6 +1965,7 @@
         spawnBallOnPaddle();
       }
       updateHUD();
+      saves.checkpoint();
     }
   }
 
@@ -2440,6 +2448,7 @@
     ui.pauseRound.textContent = state.round;
     ui.pauseSeed.textContent = state.level ? state.level.seed : 0;
     overlays.pause.classList.remove('hidden');
+    saves?.checkpoint();
   }
   function resumeGame() {
     if (state.mode !== 'PAUSED') return;
@@ -2462,11 +2471,13 @@
     sfx.unlock();
     sfx.toggle();
     updateMuteIcon();
+    saves?.checkpoint();
   });
   document.getElementById('btn-pause-mute').addEventListener('click', () => {
     sfx.unlock();
     sfx.toggle();
     updateMuteIcon();
+    saves?.checkpoint();
   });
   document.getElementById('btn-extras-start').addEventListener('click', () => {
     extrasReturn = 'start';
@@ -2512,6 +2523,45 @@
     renderLegend();
     updateHUD();
   };
+
+  saves = mobileSave('zevora', lang, {
+    start: '#btn-play', menus: ['.title-art + .lang-switch', '#overlay-pause .lang-switch'],
+    atTitle: () => state.mode === 'MENU',
+    running: () => ['PLAYING', 'WARP_OUT', 'ROUND_CLEAR'].includes(state.mode),
+    suspend() {
+      keys.left = keys.right = dragActive = false;
+      pauseGame();
+    },
+    profile: () => ({ high: state.high, muted: sfx.muted }),
+    apply(p) {
+      state.high = Math.max(state.high, p.high);
+      sfx.setMuted(p.muted);
+      updateMuteIcon();
+      updateHUD();
+    },
+    snapshot: () => state.mode === 'GAMEOVER' ? null : { ...state, particles: [], popups: [] },
+    valid(p, r) {
+      return Number.isFinite(p.high) && typeof p.muted === 'boolean' && (r === null ||
+        (saveScalars(r, state) && ['PLAYING','PAUSED','WARP_OUT','ROUND_CLEAR'].includes(r.mode) &&
+         Number.isInteger(r.round) && r.round > 0 && r.lives > 0 && saveScalars(r.paddle, state.paddle, ['activeCap']) &&
+         [null, 'C', 'L', 'E'].includes(r.paddle.activeCap) &&
+         saveGrid(r.level.grid, ROWS, COLS, b => b === null ||
+           (Number.isInteger(b.type) && b.type >= 1 && b.type <= 10 && saveNumbers(b, ['hp','maxHp','flash']))) &&
+         [r.balls, r.capsules, r.lasers, r.enemies].every(savePositions) &&
+         r.balls.every(b => saveNumbers(b, ['vx','vy','speed'])) &&
+         r.capsules.every(c => Object.hasOwn(CAPSULES, c.type))));
+    },
+    describe: r => pick('Runde ', 'Round ') + r.round,
+    resume(r) {
+      sfx.unlock();
+      Object.assign(state, r, { high: state.high, particles: [], popups: [] });
+      state.level.theme = BG_THEMES[(state.round - 1) % BG_THEMES.length];
+      if (state.mode === 'PAUSED') state.mode = 'PLAYING';
+      hideAllOverlays();
+      updateHUD();
+      lastTs = performance.now();
+    }
+  });
 })();
 </script>
 </body>

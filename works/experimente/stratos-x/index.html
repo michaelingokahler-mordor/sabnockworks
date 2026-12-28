@@ -510,6 +510,7 @@
     }
   </style>
 <link rel="stylesheet" href="../language.css">
+<link rel="stylesheet" href="../save.css">
 <style>
 #overlay-start .lang-switch { margin: 0 auto 6px; }
 #overlay-start .title-art { width: min(100%, 88dvh, 760px); }
@@ -632,6 +633,7 @@
 </div>
 
 <script src="../language.js"></script>
+<script src="../save.js"></script>
 <script>
 (() => {
   'use strict';
@@ -656,6 +658,7 @@
     "Trotzdem spielen": "Play anyway"
   }, [".title-art", "#overlay-pause .title-main", "#btn-play-anyway"]);
   const { pick } = lang;
+  let saves;
 
 
   // =========================================================
@@ -1607,6 +1610,7 @@
   const fmt = (n) => String(Math.floor(n)).padStart(6, '0');
   function applyMode(m) {
     controlMode = m;
+    saves?.checkpoint();
     try { localStorage.setItem(MODE_KEY, m); } catch (_) {}
     document.body.classList.toggle('mode-rand', m === 'rand');
     document.body.classList.toggle('mode-ghost', m === 'ghost');
@@ -1621,14 +1625,15 @@
       : pick('Links 60% Drag-Touch · Rechts 40% BEAM', 'Drag on the left 60% · Hold right 40% for BEAM');
     ui.btnMute.textContent = muted ? pick('AUS', 'OFF') : pick('TON', 'SOUND');
   }
-  function toggleAuto() { autoFire = !autoFire; ui.btnAuto.classList.toggle('active', autoFire); }
+  function toggleAuto() { autoFire = !autoFire; ui.btnAuto.classList.toggle('active', autoFire); saves.checkpoint(); }
   function toggleMute() {
     audio.init(); audio.setMute(!muted);
     ui.btnMute.classList.toggle('muted', muted);
+    saves?.checkpoint();
     renderControlLabels();
   }
   function togglePause() {
-    if (state === 'playing') { state = 'paused'; audio.stopCharge(); ui.ovPause.classList.remove('hidden'); }
+    if (state === 'playing') { state = 'paused'; audio.stopCharge(); ui.ovPause.classList.remove('hidden'); saves.checkpoint(); }
     else if (state === 'paused') { state = 'playing'; ui.ovPause.classList.add('hidden'); lastTime = performance.now(); }
   }
   ui.btnAuto.addEventListener('click', toggleAuto);
@@ -1678,6 +1683,7 @@
     pBullets = []; eBullets = []; enemies = []; pickups = []; booms = []; sparks = []; popups = [];
     ui.ovStart.classList.add('hidden'); ui.ovPause.classList.add('hidden'); ui.ovOver.classList.add('hidden');
     updateHUD(); lastTime = performance.now();
+    saves?.checkpoint();
   }
 
   function addScore(pts, x, y) {
@@ -1771,6 +1777,7 @@
       ui.ovOver.classList.remove('hidden');
     }
     updateHUD();
+    saves.checkpoint();
   }
 
   function update(dt) {
@@ -2150,6 +2157,57 @@
     renderControlLabels();
     updateHUD();
   };
+
+  saves = mobileSave('stratos-x', lang, {
+    start: '#btn-start', menus: ['.title-art + .lang-switch', '#overlay-pause .lang-switch'],
+    atTitle: () => state === 'title',
+    running: () => state === 'playing',
+    suspend() {
+      for (const key in keys) keys[key] = false;
+      stickPtr = ghostMovePtr = null;
+      stickVec.x = stickVec.y = ghostDelta.x = ghostDelta.y = 0;
+      beamHeld = false;
+      beamPtrs.clear();
+      if (state === 'playing') togglePause();
+    },
+    profile: () => ({ highScore, muted, autoFire, controlMode }),
+    apply(p) {
+      highScore = Math.max(highScore, p.highScore);
+      audio.setMute(p.muted);
+      autoFire = p.autoFire;
+      ui.btnMute.classList.toggle('muted', muted);
+      ui.btnAuto.classList.toggle('active', autoFire);
+      applyMode(p.controlMode);
+      updateHUD();
+    },
+    snapshot: () => state === 'gameover' ? null : {
+      worldX, score, loop, sector, secProg, scrollSpeed, shake, warnTimer, boss, spawnT, waveNum,
+      carrierT, newHigh, gTime, hitStop, player, pod, pBullets, eBullets, enemies, pickups
+    },
+    valid(p, r) {
+      return Number.isFinite(p.highScore) && typeof p.muted === 'boolean' &&
+        typeof p.autoFire === 'boolean' && ['rand','ghost'].includes(p.controlMode) && (r === null ||
+        (saveNumbers(r, ['worldX','score','loop','sector','secProg','scrollSpeed','shake','warnTimer',
+          'spawnT','waveNum','carrierT','gTime','hitStop']) && saveScalars(r.player, player) &&
+         r.player.lives > 0 && r.player.lives <= 5 && saveScalars(r.pod, pod) &&
+         (r.boss === null || saveNumbers(r.boss,['x','y','hp','maxHp','phase','fireT'])) &&
+         [r.pBullets,r.eBullets,r.enemies,r.pickups].every(savePositions)));
+    },
+    describe: r => pick('Sektor ', 'Sector ') + r.loop + '-' + r.sector,
+    resume(r) {
+      audio.init();
+      ({ worldX, score, loop, sector, secProg, scrollSpeed, shake, warnTimer, boss, spawnT, waveNum,
+         carrierT, newHigh, gTime, hitStop, pBullets, eBullets, enemies, pickups } = r);
+      Object.assign(player, r.player);
+      Object.assign(pod, r.pod);
+      player.x = Math.min(player.x, VW - 16);
+      if (boss) boss.x = Math.min(boss.x, VW - 58);
+      state = 'playing';
+      ui.ovStart.classList.add('hidden');
+      updateHUD();
+      lastTime = performance.now();
+    }
+  });
 })();
 </script>
 </body>

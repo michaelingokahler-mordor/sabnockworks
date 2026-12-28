@@ -171,6 +171,7 @@
     }
   </style>
 <link rel="stylesheet" href="../language.css">
+<link rel="stylesheet" href="../save.css">
 <style>
 #modal-menu .modal-card { max-height: 100%; overflow-y: auto; }
 #modal-menu .lang-switch { margin-bottom: 0; }
@@ -454,6 +455,7 @@
 </div>
 
 <script src="../language.js"></script>
+<script src="../save.js"></script>
 <script>
 (() => {
   'use strict';
@@ -522,6 +524,7 @@
     "Bestwert": "Best"
   }, [".title-art", "#modal-menu .modal-card > div:first-child"]);
   const { pick } = lang;
+  let saves;
 
 
   /* =========================================================================
@@ -591,6 +594,7 @@
   }
   function persistSave() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+    saves?.checkpoint();
   }
 
   /* =========================================================================
@@ -1561,7 +1565,6 @@
   function executeBooster(type, r, c) {
     if (save.boosters[type] <= 0) { setBooster(null); return; }
     save.boosters[type]--;
-    persistSave();
     setBooster(null);
     clearHint();
     state.busy = true;
@@ -1584,7 +1587,10 @@
     updateScoreGoal();
     updateHUD();
 
+    persistSave();
+    const board = state.grid;
     setTimeout(() => {
+      if (state.grid !== board) return;
       applyGravityAndRefill();
       if (!hasValidMove(state.grid)) {
         shuffleNormalCrystals(true);
@@ -1611,21 +1617,23 @@
       } else {
         state.busy = false;
       }
+      saves.checkpoint();
     }, 240);
   }
 
-  function startFinale() {
+  function startFinale(remaining = Math.min(8, state.movesLeft)) {
     state.status = 'finale';
-    const bonusMoves = Math.min(8, state.movesLeft);
-    let fired = 0;
+    const board = state.grid;
+    state.bonusLeft = remaining;
     const step = () => {
-      if (fired >= bonusMoves || state.movesLeft <= 0) {
+      if (board !== state.grid) return;
+      if (state.bonusLeft <= 0 || state.movesLeft <= 0) {
         state.movesLeft = 0;
         updateHUD();
-        setTimeout(() => showResult(true), 260);
+        setTimeout(() => { if (board === state.grid) showResult(true); }, 260);
         return;
       }
-      fired++;
+      state.bonusLeft--;
       state.movesLeft--;
       const rr = Math.floor(Math.random() * state.rows);
       const cc = Math.floor(Math.random() * state.cols);
@@ -1634,6 +1642,7 @@
       triggerPowerup(rr, cc, sp, 0, 1);
       applyGravityAndRefill();
       updateHUD();
+      saves.checkpoint();
       setTimeout(step, 180);
     };
     step();
@@ -1668,8 +1677,9 @@
     state.status = 'playing';
     state.lastInteraction = performance.now();
 
-    if (!isEndless) {
-      save.currentLevel = lvl;
+    if (state.started) {
+      saves.permission();
+      if (!isEndless) save.currentLevel = lvl;
       persistSave();
     }
 
@@ -1696,6 +1706,7 @@
         if (stars > (save.stars[state.levelNum] || 0)) save.stars[state.levelNum] = stars;
         if (state.score > (save.bestScores[state.levelNum] || 0)) save.bestScores[state.levelNum] = state.score;
         if (state.levelNum >= save.unlockedUpTo && state.levelNum < 100) save.unlockedUpTo = state.levelNum + 1;
+        save.currentLevel = Math.min(100, state.levelNum + 1);
         save.winsSinceBooster++;
         if (stars === 3 || save.winsSinceBooster >= 3) {
           save.winsSinceBooster = 0;
@@ -1720,6 +1731,7 @@
       }
     }
 
+    saves.checkpoint();
     elStars.innerHTML = [1, 2, 3].map(i =>
       `<span style="color:${i <= stars ? '#f4d284' : 'rgba(255,255,255,0.16)'}">${i <= stars ? '★' : '★'}</span>`
     ).join('');
@@ -1741,6 +1753,7 @@
         state.secondChanceUsed = true;
         state.movesLeft = 5;
         state.status = 'playing';
+        saves?.checkpoint();
         modal.classList.add('hidden');
         updateHUD();
       };
@@ -2242,8 +2255,8 @@
   document.getElementById('btn-booster-shuffle').onclick = () => {
     if (save.boosters.shuffle > 0 && !state.busy && state.status === 'playing') {
       save.boosters.shuffle--;
-      persistSave();
       shuffleNormalCrystals(true);
+      persistSave();
       updateHUD();
     }
   };
@@ -2291,6 +2304,53 @@
     updateHUD();
     if (state.hintMove) showHint(true);
   };
+
+  saves = mobileSave('shard-regent', lang, {
+    start: '#btn-start-play', menus: ['.title-art + .lang-switch', '#modal-menu .lang-switch'],
+    atTitle: () => !state.started,
+    suspend() { clearHint(); },
+    profile: () => save,
+    apply(p) {
+      save = p;
+      syncSettingsUI();
+      updateHUD();
+    },
+    snapshot() {
+      if (state.status === 'won' || (state.status === 'lost' && state.secondChanceUsed)) return null;
+      return { ...state, activeBooster: null, hintMove: null };
+    },
+    valid(p, r) {
+      const level = n => Number.isInteger(n) && n >= 1 && n <= 100;
+      const scores = obj => obj && typeof obj === 'object' && !Array.isArray(obj) &&
+        Object.entries(obj).every(([key, value]) => level(Number(key)) && Number.isFinite(value));
+      const defaults = defaultSave();
+      if (!saveScalars(p, defaults) || !level(p.currentLevel) || !level(p.unlockedUpTo) ||
+          !scores(p.stars) || !scores(p.bestScores) || !saveScalars(p.boosters, defaults.boosters) ||
+          !saveScalars(p.settings, defaults.settings) || ![4,5].includes(p.settings.endlessColors)) return false;
+      if (r === null) return true;
+      const color = n => Number.isInteger(n) && n >= 0 && n < r.numColors;
+      return saveScalars(r, state, ['bonusLeft','activeBooster']) && r.started && (r.isEndless || level(r.levelNum)) &&
+        ['playing','lost','finale'].includes(r.status) && (r.status !== 'finale' ||
+          (Number.isInteger(r.bonusLeft) && r.bonusLeft >= 0 && r.bonusLeft <= 8)) &&
+        [12,13,14].includes(r.rows) && [10,11].includes(r.cols) && [4,5].includes(r.numColors) &&
+        Array.isArray(r.starThresholds) && r.starThresholds.length === 3 && r.starThresholds.every(Number.isFinite) &&
+        Array.isArray(r.goals) && r.goals.length > 0 && r.goals.every(g => saveNumbers(g,['target','done']) &&
+          ['score','ice','crate','seal','color'].includes(g.type) && (g.type !== 'color' || color(g.color))) &&
+        saveGrid(r.grid, r.rows, r.cols, c => c === null ? r.busy :
+          saveNumbers(c, ['obsHp','ice','oy','shake']) && (color(c.color) || (c.color === -1 && ['crate','seal'].includes(c.obstacle))));
+    },
+    describe: r => r.isEndless ? pick('Welle ', 'Wave ') + r.endlessWave : 'Level ' + r.levelNum,
+    resume(r) {
+      AudioFX.unlock();
+      document.getElementById('overlay-start').classList.add('hidden');
+      Object.assign(state, r, { activeBooster: null, hintMove: null, lastInteraction: performance.now() });
+      computeMetrics();
+      updateHUD();
+      if (state.status === 'lost') showResult(false);
+      else if (state.status === 'finale') startFinale(state.bonusLeft);
+      else if (state.busy) afterMove();
+    }
+  });
 })();
 </script>
 </body>
