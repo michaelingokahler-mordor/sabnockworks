@@ -24,6 +24,16 @@ Publisher: Sabnock Works, Germany
 - [Routes of Africa](https://sabnockworks.com/games/routes-of-africa/) is a historical expedition strategy game in planning. A concept teaser is available.
 - [More Projects archive](https://sabnockworks.com/games/more-projects/) retains the earlier combined page for Velvet Cruise and Emerald Hollows.
 
+## Mobile Browser Games
+
+All five games in the Experiments section are playable in English or German. Choose a language on the start screen.
+
+- [Olyra](https://sabnockworks.com/works/experimente/olyra/) is a color-sorting puzzle. Pour elixirs into empty flasks or onto matching colors until each color fills its own flask. The game saves moves locally so you can resume mid-level after a restart. You can also export and import JSON backups to transfer progress between devices.
+- [Shard Regent](https://sabnockworks.com/works/experimente/shard-regent/) is a crystal puzzle with 100 levels and an endless mode. Tap groups of two or more adjacent crystals of the same color. Larger groups create lasers, bombs or prisms that you can combine to clear obstacles.
+- [Sonarwake](https://sabnockworks.com/works/experimente/sonarwake/) is a naval arcade game. Steer a destroyer and launch depth charges ahead, astern or straight down to sink submarines and intercept torpedoes. Sonar pulses reveal ghost submarines.
+- [Stratos-X](https://sabnockworks.com/works/experimente/stratos-x/) is a side-scrolling space shooter designed for landscape play. Charge the wave cannon and launch or recall a detachable weapon pod to fight through enemy waves and face the sector boss.
+- [Zevora](https://sabnockworks.com/works/experimente/zevora/) is a brick breaker with procedurally generated layouts. Bounce the ball off your paddle to break bricks and catch seven types of power-up capsules, including lasers, multiball and a warp gate.
+
 ## Tabletop Roleplaying Material
 
 - [Free d20 adventures and dungeon material](https://sabnockworks.com/tabletop/): Fifth-edition-compatible mythic weapons, Ancient Mega-Dungeons campaigns, and four Freyr adventures available in English and German.
@@ -48,6 +58,14 @@ Publisher: Sabnock Works, Germany
 - [The Tithe of Small Despairs](https://sabnockworks.com/stories/tithe-of-small-despairs/): A dark fantasy story by Michael Kahler.
 - [The Rat King](https://sabnockworks.com/stories/the-rat-king/): A dark fantasy novella by Michael Kahler.
 - [The Price of a Crown](https://sabnockworks.com/stories/the-price-of-a-crown/): A dark fantasy novella by Michael Kahler.
+
+## Audio
+
+- [The Listening Room](https://sabnockworks.com/audio/) offers free streaming and MP3 downloads of Sabnock Works audiobooks and music in English and German.
+- [A Dark Night](https://sabnockworks.com/audio/a-dark-night/) is the unabridged English audiobook of Michael Kahler’s supernatural tale. Camille Moreau discovers a staircase beneath the altar of a ruined abbey in the French Pyrenees.
+- [Eine dunkle Nacht](https://sabnockworks.com/audio/eine-dunkle-nacht/) is the unabridged German edition of A Dark Night. Listen to nine chapters and an epilogue or download the complete audiobook as a single MP3.
+- [Winter Hymns (English)](https://sabnockworks.com/audio/winter-hymns/) reimagines Christmas carols as ten songs about figures including Pazuzu, Freyr and the archangels Michael and Uriel. The album and a PDF lyric booklet are available to download.
+- [Winter Hymns (German)](https://sabnockworks.com/audio/winter-hymns/de/) features ten German recordings with lyrics for each track, individual MP3 downloads, a full album ZIP and a PDF booklet.
 
 ## Site Information
 
