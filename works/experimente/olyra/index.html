@@ -45,6 +45,7 @@
       margin: 0;
       padding: 0;
       width: 100%;
+      height: 100%;
       height: 100dvh;
       max-height: 100dvh;
       overflow: hidden;
@@ -76,6 +77,7 @@
       z-index: 1;
       width: 100%;
       max-width: 520px;
+      height: 100%;
       height: 100dvh;
       max-height: 100dvh;
       margin: 0 auto;
@@ -216,9 +218,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       padding: 26px 2px 10px;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      overflow-anchor: none;
+      touch-action: pan-y;
     }
 
     .brand-watermark {
@@ -279,7 +285,10 @@
       color: #ef8378;
     }
 
+    /* Auto margins center short boards without hiding the top of tall ones. */
     .flask-grid {
+      flex: none;
+      margin-top: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -821,6 +830,7 @@
 
     /* STATUS PILL / TOAST */
     .status-wrap {
+      margin-bottom: auto;
       min-height: 32px;
       display: flex;
       align-items: center;
@@ -891,6 +901,11 @@
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 228, 182, 0.1);
       transition: transform 0.12s ease, opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    @media (max-height: 620px) {
+      .dock { padding-top: 4px; }
+      .dock-btn { height: 46px; }
     }
 
     .dock-btn:active:not(:disabled) {
@@ -1463,7 +1478,7 @@
     </header>
 
     <!-- Main Workbench Stage -->
-    <main class="stage" id="stage">
+    <main class="stage" id="stage" tabindex="0">
       <div class="brand-watermark">Olyra</div>
       <div class="mode-banner" id="mode-banner" style="display:none;"></div>
       <div class="flask-grid" id="flask-grid"></div>
@@ -2858,6 +2873,7 @@
         vLabelBest: document.getElementById("v-label-best"),
         confirmTitle: document.getElementById("confirm-title"),
         confirmDesc: document.getElementById("confirm-desc"),
+        stage: document.getElementById("stage"),
         flaskGrid: document.getElementById("flask-grid"),
         modeBanner: document.getElementById("mode-banner"),
         labelLevel: document.getElementById("label-level"),
@@ -3027,24 +3043,26 @@
 
       function applyResponsiveDimensions() {
         const count = state.flasks.length;
+        if (!count) return;
         const rows = computeRowLayout(count);
         const maxPerRow = Math.max(...rows);
-        const stageRect = document.getElementById("stage").getBoundingClientRect();
-        const availW = Math.max(300, stageRect.width - 12);
-        const availH = Math.max(250, stageRect.height - 86);
+        const availW = dom.stage.clientWidth - 12;
+        // Reserve stage and grid padding, then the status line (which may wrap).
+        const availH = dom.stage.clientHeight - 36 - 28 - 6 - dom.statusPill.parentElement.offsetHeight;
 
         const gapX = maxPerRow >= 5 ? 10 : 14;
-        const gapY = rows.length >= 3 ? 22 : 30;
+        const gapY = rows.length >= 3 ? 12 : 30;
 
         const maxFlaskWByWidth = Math.floor((availW - gapX * (maxPerRow - 1) - maxPerRow * 6) / maxPerRow);
-        const maxFlaskHByHeight = Math.floor((availH - gapY * (rows.length - 1) - rows.length * 10) / rows.length);
+        // Each shelf needs 18px above the glass and 10px for the wooden ledge.
+        const maxFlaskHByHeight = Math.floor((availH - gapY * (rows.length - 1)) / rows.length) - 18 - 10;
 
         const heightFactor = state.colorSize >= 5 ? 2.75 : 2.55;
-        let flaskW = Math.min(68, Math.max(46, maxFlaskWByWidth));
+        let flaskW = Math.min(68, Math.max(38, maxFlaskWByWidth));
         let flaskH = Math.floor(flaskW * heightFactor);
 
         if (flaskH > maxFlaskHByHeight) {
-          flaskH = Math.max(114, maxFlaskHByHeight);
+          flaskH = Math.max(state.colorSize >= 5 ? 114 : 96, maxFlaskHByHeight);
           flaskW = Math.min(flaskW, Math.floor(flaskH / 2.25));
         }
 
@@ -3054,9 +3072,12 @@
         document.documentElement.style.setProperty("--flask-gap-y", gapY + "px");
       }
 
-      window.addEventListener("resize", () => {
-        applyResponsiveDimensions();
-      });
+      window.addEventListener("resize", applyResponsiveDimensions);
+      if ("ResizeObserver" in window) {
+        const layoutObserver = new ResizeObserver(applyResponsiveDimensions);
+        layoutObserver.observe(dom.stage);
+        layoutObserver.observe(dom.statusPill.parentElement);
+      }
 
       /* =====================================================================
          RENDERING
@@ -3322,6 +3343,7 @@
       }
 
       function startLevel(level, resume = false) {
+        dom.stage.scrollTop = 0;
         state.level = level;
         save.currentLevel = level;
         if (!resume) {
@@ -3752,6 +3774,7 @@
         vibrate(16);
         showStatus(T().bonusAddedMsg, "gold", 1800);
         renderBoard();
+        dom.stage.scrollTop = dom.stage.scrollHeight;
       });
 
       dom.btnHint.addEventListener("click", () => {

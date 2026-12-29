@@ -172,6 +172,47 @@ const moves = [
     await p.locator('#save-warning').waitFor();
     assert.deepEqual(errors, []);
     console.log('no storage warning OK', wk ? 'webkit' : 'chrome');
+
+    // Play across three shelves. Playwright's locator.tap() auto-scrolls even
+    // through overflow:hidden, so verify hit targets before tapping coordinates.
+    c = await b.newContext(opts);
+    await c.addInitScript((k) => {
+      localStorage.setItem(k, JSON.stringify({ currentLevel: 46, highestUnlocked: 46 }));
+    }, key);
+    await open();
+    await play();
+    assert.equal(await p.locator('.flask-row').count(), 3);
+    const stage = p.locator('#stage');
+    const hit = async (index) => p.locator('.flask-slot').nth(index).evaluate((slot) => {
+      const r = slot.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (!slot.contains(document.elementFromPoint(x, y))) throw Error('Flask out of reach');
+      return { x, y };
+    });
+    await hit(0);
+    await hit(10);
+    await p.setViewportSize({ width: 667, height: 375 });
+    await p.waitForFunction(() => document.getElementById('stage').clientHeight < 300);
+    assert(await stage.evaluate((s) =>
+      ['auto', 'scroll'].includes(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight
+    ));
+    await tap('btn-add-flask');
+    await hit(11);
+    await stage.evaluate((s) => { s.scrollTop = 0; });
+    const first = await hit(0);
+    await p.touchscreen.tap(first.x, first.y);
+    await p.locator('.flask.selected').waitFor();
+    await stage.evaluate((s) => { s.scrollTop = s.scrollHeight; });
+    assert.equal(await p.locator('.flask.selected').count(), 1);
+    const last = await hit(11);
+    await p.touchscreen.tap(last.x, last.y);
+    await p.waitForFunction(() => !document.getElementById('btn-undo').disabled &&
+      document.getElementById('label-moves').textContent.includes(': 1 /'));
+    await hit(11);
+    await tap('btn-restart');
+    await hit(0);
+    assert.deepEqual(errors, []);
+    console.log('three shelves, landscape, bonus and cross-shelf pour OK');
   } finally {
     await b.close();
   }
