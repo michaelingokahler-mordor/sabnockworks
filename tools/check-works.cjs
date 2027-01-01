@@ -39,7 +39,7 @@ async function checkLinks(container, targets) {
     const works = page.locator('#works');
     const experiments = page.locator('#works:has(> #africa:last-child) + #experimente');
     const titles = {
-      olyra: ['Olyra', 'tinctura', 'elixier-sort'],
+      olyra: ['Olyra - Fire & Frost', 'tinctura', 'elixier-sort'],
       'shard-regent': ['Shard Regent', 'kronenbruch'],
       sonarwake: ['Sonarwake', 'depthcharge'],
       'stratos-x': ['Stratos-X', 'iron-void'],

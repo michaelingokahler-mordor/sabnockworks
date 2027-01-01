@@ -191,6 +191,13 @@ const moves = [
     });
     await hit(0);
     await hit(10);
+    assert(await p.locator('#btn-add-flask').isDisabled());
+    for (const pair of [[1, 7], [6, 3], [5, 7], [3, 7]]) {
+      await move(pair);
+      await p.waitForTimeout(510);
+    }
+    assert(await p.locator('#btn-add-flask').isEnabled());
+    assert.equal(await p.locator('#order').getAttribute('data-outcome'), 'earned');
     await p.setViewportSize({ width: 667, height: 375 });
     await p.waitForFunction(() => document.getElementById('stage').clientHeight < 300);
     assert(await stage.evaluate((s) =>
@@ -207,12 +214,111 @@ const moves = [
     const last = await hit(11);
     await p.touchscreen.tap(last.x, last.y);
     await p.waitForFunction(() => !document.getElementById('btn-undo').disabled &&
-      document.getElementById('label-moves').textContent.includes(': 1 /'));
+      document.getElementById('label-moves').textContent.includes(': 5 /'));
     await hit(11);
     await tap('btn-restart');
     await hit(0);
     assert.deepEqual(errors, []);
     console.log('three shelves, landscape, bonus and cross-shelf pour OK');
+
+    // One frozen surface. Persist the heating pour even if the app closes
+    // mid-animation. Undo must refreeze the layer and re-lock the bonus.
+    c = await b.newContext(opts);
+    await c.addInitScript((k) => {
+      if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({
+        currentLevel: 50, highestUnlocked: 50, bestStars: { 1: 3 }, bestMoves: { 1: 9 },
+      }));
+    }, key);
+    await open();
+    await play();
+    assert.equal(await p.locator('.iced').count(), 1);
+    await move([2, 6]); // Matching color, still cold.
+    await p.waitForTimeout(250);
+    await count(0);
+    await move([2, 3]);
+    await open();
+    await play();
+    await count(1);
+    assert.equal(await p.locator('.temp-mark.fire').count(), 1);
+    await move([3, 6]);
+    await p.waitForTimeout(510);
+    assert.equal(await p.locator('.iced, .temp-mark.fire').count(), 0);
+    await tap('btn-add-flask');
+    await open();
+    await play();
+    assert.equal(await p.locator('.flask-slot').count(), 9);
+    await tap('btn-undo');
+    await tap('btn-undo');
+    assert(await p.locator('#btn-add-flask').isDisabled());
+    assert.equal(await p.locator('.iced').count(), 1);
+    assert.equal(await p.locator('.temp-mark.fire').count(), 1);
+    const saved = await p.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+    assert.deepEqual(saved.actions, [[2, 3]]);
+    assert.equal(saved.bestStars[1], 3);
+    assert.equal(saved.bestMoves[1], 9);
+    assert.deepEqual(errors, []);
+    console.log('Fire & Frost, cold pour, thaw, reload, undo and records OK');
+
+    // Fresh contexts prevent a previous IndexedDB mirror from masking a fixture.
+    async function startFixture(level, rules = 3, actions = []) {
+      c = await b.newContext(opts);
+      await c.addInitScript(({ k, save }) => {
+        if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(save));
+      }, { k:key, save:{ currentLevel:level, highestUnlocked:120, rules, actions, bestStars:{ 50:3 } } });
+      await open();
+      await play();
+    }
+    const phase = () => p.locator('#skybar').getAttribute('data-phase');
+    const pourAndWait = async pair => {
+      await move(pair);
+      await p.waitForTimeout(510);
+    };
+    await startFixture(80);
+    assert.equal(await phase(), '1');
+    await p.locator('.sleeping').tap();
+    assert.equal(await p.locator('.flask.selected').count(), 0);
+    await pourAndWait([2, 5]);
+    await tap('shift');
+    await count(2);
+    await open();
+    await play();
+    assert.equal(await phase(), '2');
+    await tap('btn-undo');
+    assert.equal(await phase(), '1');
+    await pourAndWait([3, 5]);
+    await pourAndWait([1, 3]);
+    assert.equal(await phase(), '2');
+    await tap('btn-undo');
+    assert.equal(await phase(), '1');
+
+    await startFixture(90);
+    await pourAndWait([0, 7]); // Already four red units on the board.
+    await count(0);
+    await pourAndWait([0, 1]);
+    assert.equal(await p.locator('[data-slot-index="1"] .rainbow').count(), 1);
+    await pourAndWait([1, 6]);
+    assert.equal(await p.locator('.rainbow').count(), 0);
+    assert(await p.locator('#btn-add-flask').isEnabled());
+    await tap('btn-undo');
+    assert(await p.locator('#btn-add-flask').isDisabled());
+
+    await startFixture(100, 2, [[2, 8], [8, 1], [4, 8], [8, 9], 'bonus']);
+    assert(await p.locator('#skybar').isHidden());
+    assert.equal(await p.locator('.flask-slot').count(), 12);
+    await tap('btn-restart');
+    assert.equal(await p.locator('.rainbow').count(), 2);
+    assert.equal(await p.locator('.iced').count(), 2);
+    for (const pair of [[1, 7], [7, 5], [9, 7]]) await pourAndWait(pair);
+    await open();
+    await play();
+    assert.equal(await phase(), '2');
+    assert.equal(await p.locator('.iced').count(), 1);
+    assert.equal(await p.locator('.temp-mark.fire').count(), 1);
+    await pourAndWait([7, 2]);
+    assert.equal(await p.locator('.iced').count(), 0);
+    assert.equal(await p.evaluate(k => JSON.parse(localStorage.getItem(k)).bestStars[50], key), 3);
+    assert.deepEqual(errors, []);
+    console.log('Celestial Alchemy, clock, rainbow, combined boss and previous save OK');
   } finally {
     await b.close();
   }

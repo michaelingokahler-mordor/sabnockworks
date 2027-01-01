@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#141210" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Olyra</title>
+  <title>Olyra - Fire &amp; Frost</title>
   <link rel="canonical" href="https://sabnockworks.com/works/experimente/olyra/">
   <link rel="icon" href="/favicon.svg">
-  <meta name="description" content="Olyra – Sortiere die farbigen Elixiere durch Antippen der Flakons. Ein Alchemie-Puzzle für unterwegs.">
+  <meta name="description" content="Olyra - Fire &amp; Frost – Sortiere Elixiere, taue gefrorene Schichten auf und nutze den Wechsel von Tag und Nacht. Ein Alchemie-Puzzle für unterwegs.">
   <style>
     :root {
       --bg-base: #12100e;
@@ -1338,11 +1338,12 @@
 
     .start-tagline {
       margin: 0;
-      font-size: 0.78rem;
+      font-family: var(--font-display);
+      color: var(--gold);
+      font-size: clamp(1rem, 4.5vw, 1.35rem);
       font-weight: 500;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--text-muted);
       text-align: center;
     }
 
@@ -1389,11 +1390,11 @@
 
     .start-screen { overflow-y: auto; gap: 16px; }
     .start-screen > * { flex-shrink: 0; }
-    .start-hero { width: calc(100% + 44px); margin: 0; gap: 10px; }
+    .start-hero { width: 100%; margin: 0; gap: 10px; }
     .title-art { width: min(100%, 83dvh, 590px); margin-bottom: 0; }
     .title-art img { mask-image: radial-gradient(ellipse 66% 64%, black 65%, transparent 100%); }
-    @media (max-height: 490px) {
-      .start-screen { display: grid; grid-template-columns: 1.4fr 1fr; padding: 12px 20px; }
+    @media (min-width: 500px) and (max-height: 490px) {
+      .start-screen { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); padding: 12px 20px; }
       .start-hero { grid-row: 1 / 3; width: 100%; }
       .start-top-row { justify-content: center; align-self: end; }
       .start-actions { align-self: start; }
@@ -1407,6 +1408,180 @@
       z-index: 200; width: min(94%, 390px); padding: 10px; text-align: center;
       border: 1px solid #d8a956; border-radius: 12px; background: #281911; color: #ffe2af;
     }
+
+    /* Fire & Frost. The order stays in reach when the shelves scroll. */
+    #order {
+      position: relative;
+      z-index: 15;
+      flex: none;
+      margin: 5px 2px 0;
+      color: #38200e;
+      background: linear-gradient(95deg, #ae7940, #e0c18c 7%, #f3d9a8 50%, #dbb77d 92%, #ad773d);
+      border: 1px solid #d5ab66;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 2px #58321445, 0 2px 5px #0006;
+    }
+    #order summary {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      font-size: .79rem;
+      font-weight: 650;
+      line-height: 1.15;
+      list-style: none;
+    }
+    #order summary::-webkit-details-marker { display:none; }
+    #order summary::before {
+      content: "✧";
+      flex: none;
+      border-radius: 50%;
+      background: radial-gradient(#ab4835, #632011);
+      box-shadow: 0 0 0 1px #51250e, inset 0 0 0 2px #f7bd7266;
+      width: 21px;
+      line-height: 21px;
+      text-align: center;
+      color: #ffe4a3;
+      font-size: 15px;
+    }
+    #order summary::after { content: "⌄"; font-size: 1rem; }
+    #order[open] summary::after { transform: rotate(180deg); }
+    #order-progress { margin-left:auto; white-space:nowrap; font-size:.72rem; }
+    #order[data-outcome="earned"] summary::before { background:#29583e; }
+    #order[data-outcome="earned"] #order-progress { color:#17412c; }
+    #order[data-outcome="missed"] #order-progress { color:#772417; }
+    #order-help {
+      position: absolute;
+      width: 100%;
+      background: #f0d7aa;
+      padding: 10px 14px;
+      border-radius: 0 0 8px 8px;
+      font-size: .82rem;
+      line-height: 1.4;
+      max-height: 40vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 14px #0008;
+    }
+    #btn-add-flask.chained { opacity: .8; }
+    #btn-add-flask.chained::after {
+      content:"";
+      position:absolute;
+      top:35%;
+      width:56%;
+      height:4px;
+      transform:rotate(-18deg);
+      background:repeating-linear-gradient(90deg, #cb964d 0 2px, #4a2d14 2px 5px, #ecc784 5px 7px);
+      border:1px solid #c99f65;
+      border-radius:4px;
+    }
+    #btn-add-flask.released { animation: break-seal .65s ease-out; border-color:#ddb96c; }
+    @keyframes break-seal { 30% { transform:scale(1.05); box-shadow:0 0 18px #f7cf71; } }
+    .flask-number { position:absolute; top:0; color:#cdb48a; font: 11px/14px var(--font-sans); }
+    .flask-slot:has(.selected) .flask-number { opacity:0; }
+    .temp-mark {
+      position:absolute;
+      right:1px;
+      top:50%;
+      transform:translateY(-50%);
+      width: min(42%, 18px);
+      max-height:95%;
+      z-index:6;
+      border-radius:50%;
+      background:#08263ee6;
+      pointer-events:none;
+    }
+    .temp-mark.fire { background:#4a1f0be6; }
+    .liquid-layer:has(.temp-mark) .liquid-symbol { margin-right:37%; }
+    .ice-layer { box-shadow: inset 0 0 7px #c5f6ff, inset 0 0 0 1px #bcf6ff; }
+    .iced .flask-lip { border-color:#b4edff; box-shadow:0 0 9px #67d6ff99; }
+    .heating .flask-body { box-shadow:inset 0 -12px 14px #ed7d252b, 0 6px 12px #ff971844; }
+    .burner-row .shelf-ledge { margin-top:29px; }
+    .burner { position:absolute; bottom:-28px; width:44px; height:29px; pointer-events:none; }
+    .flame { transform-origin:22px 15px; animation:flicker .38s infinite alternate; filter:drop-shadow(0 0 3px #ff9416); }
+    @keyframes flicker { from { transform:scale(.88,.82) skewX(-5deg); } to { transform:scale(1,1.08) skewX(5deg); } }
+    .thawed::after {
+      content:"";
+      position:absolute;
+      width:22px;
+      height:16px;
+      top:0;
+      border-radius:50%;
+      background:#e4faff;
+      box-shadow:-10px -8px 6px #bdefff, 10px -11px 6px #e4faff;
+      filter: blur(4px);
+      pointer-events:none;
+      animation:steam .85s ease-out forwards;
+    }
+    @keyframes steam { from { opacity:.85; } to { opacity:0; transform:translateY(-42px) scale(1.7); } }
+    @media (prefers-reduced-motion: reduce) {
+      .flame, #btn-add-flask.released { animation:none; }
+      .thawed::after { display:none; }
+    }
+    /* Keep the clock and its cost in reach across all shelves. */
+    #skybar:not([hidden]) {
+      display:flex; align-items:center; gap:8px; flex:none; margin:5px 2px 0;
+      min-height:42px; padding:2px 3px 2px 9px; font-size:.8rem;
+      border-radius:9px; border:1px solid #aa855657; color:#ffe1a3;
+      background:radial-gradient(ellipse at 12% 0%, #72452085, transparent 70%), #251911;
+    }
+    #skybar[data-phase="2"] {
+      background:radial-gradient(ellipse at 12% 0%, #41457688, transparent 70%), #141728;
+      color:#d5ddff; border-color:#8d9cdb66;
+    }
+    #skybar[data-phase="0"] { background:linear-gradient(110deg,#352445,#152f36); color:#ffefcf; }
+    #skybar b { font-size:.84rem; }
+    #phase-status { display:flex; gap:7px; align-items:center; flex:1; }
+    #phase-status svg { flex:none; width:24px; height:24px; filter:drop-shadow(0 0 4px currentColor); }
+    #phase-status small { font-size:.72rem; }
+    #shift {
+      color:inherit; font-size:.76rem; border:1px solid currentColor; padding:0 10px;
+      min-height:36px; border-radius:7px; background:#fff1; cursor:pointer;
+    }
+    #shift:disabled { opacity:.5; }
+    #shift.guided { background:#ffe5a0; color:#321d12; box-shadow:0 0 13px #ffdb71aa; }
+    .sign {
+      display:inline-flex; width:20px; height:20px; align-items:center; justify-content:center;
+      vertical-align:middle; border-radius:50%; background:#472c10; color:#ffd27b;
+      border:1px solid currentColor; margin-left:3px; box-shadow:0 0 7px #ffb84e77;
+    }
+    .sign svg { width:16px; height:16px; }
+    .sign.moon { background:#20213b; color:#c8d6ff; box-shadow:0 0 7px #7f9bff66; }
+    .flask-number:has(.sign) { top:-6px; z-index:5; }
+    .sleeping .flask-body { opacity:.6; }
+    .sleeping .flask-lip { background:repeating-linear-gradient(45deg,#39323a 0 3px,#978680 3px 5px); }
+    .sleeping .sign { box-shadow:none; }
+    .sleeping .sign::after { content:""; position:absolute; width:23px; height:2px; transform:rotate(-45deg); background:#ffe1ac; box-shadow:0 0 2px #17131d; }
+    .match-wild .flask-lip { border-color:#fff8ce; box-shadow:0 0 12px #9fffd5; }
+    .match-wild .flask-body { border-color:#9fffd5; }
+    .liquid-layer.rainbow, .pour-stream.rainbow {
+      background:linear-gradient(115deg,#9248ca,#418cf1,#00c29a,#f3da60,#f57677,#9248ca,#418cf1) 0 50% / 170% 100% !important;
+      animation:prism-flow 3.8s ease-in-out infinite alternate;
+    }
+    .prism-star { width:17px; height:85%; filter:drop-shadow(0 1px 2px #201134); }
+    @keyframes prism-flow { to { background-position:100% 50%; } }
+    @media (prefers-reduced-motion:reduce) {
+      .liquid-layer.rainbow, .pour-stream.rainbow { animation:none; }
+    }
+    .dial {
+      display:grid; place-items:center; width:32px; height:32px;
+      border-radius:50%; flex:none;
+      background:conic-gradient(currentColor var(--arc), #fff2 0);
+    }
+    #phase-status .dial svg {
+      width:28px; height:28px; padding:4px;
+      border-radius:50%; background:#382515; filter:none;
+    }
+    #skybar[data-phase="2"] .dial svg { background:#1b203e; }
+    #order-help { white-space:pre-line; overscroll-behavior:contain; touch-action:pan-y; }
+    @media (max-height:440px) {
+      .app-shell { height:100dvh; max-height:100dvh; padding-block:max(3px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-bottom)); }
+      .top-bar { padding-block:0 2px; }
+      #skybar:not([hidden]) { margin-top:2px; min-height:36px; padding-block:0; }
+      #order { margin-top:2px; }
+      #order summary { min-height:32px; padding-block:3px; }
+    }
   </style>
 </head>
 <body>
@@ -1416,7 +1591,7 @@
   <button id="save-warning" role="alert" hidden></button>
   <div class="app-shell" inert>
     <!-- Start Screen -->
-    <section class="start-screen" id="start-screen" aria-label="Olyra">
+    <section class="start-screen" id="start-screen" aria-label="Olyra - Fire &amp; Frost">
       <div class="start-top-row">
         <div class="lang-switch" role="group" aria-label="Sprache / Language">
           <button class="lang-opt active" data-lang="de" type="button">DE</button>
@@ -1425,9 +1600,9 @@
       </div>
 
       <div class="start-hero">
-        <h1 class="title-art"><img src="logo.webp" width="1120" height="560" alt="Olyra" fetchpriority="high"></h1>
+        <h1 class="title-art"><img src="logo.webp" width="1120" height="560" alt="Olyra - Fire &amp; Frost" fetchpriority="high"></h1>
         <div class="start-divider"><span class="start-divider-diamond"></span></div>
-        <p class="start-tagline" id="start-tagline">Alchemie-Sortierspiel</p>
+        <p class="start-tagline" id="start-tagline">Fire &amp; Frost</p>
         <div class="start-progress-pill" id="start-progress-pill" style="display:none;"></div>
       </div>
 
@@ -1476,6 +1651,16 @@
         </button>
       </div>
     </header>
+
+    <details id="order" hidden>
+      <summary><span id="order-label"></span><span id="order-progress"></span></summary>
+      <div id="order-help"></div>
+    </details>
+
+    <div id="skybar" hidden>
+      <span id="phase-status" role="status"></span>
+      <button id="shift" type="button"></button>
+    </div>
 
     <!-- Main Workbench Stage -->
     <main class="stage" id="stage" tabindex="0">
@@ -1606,17 +1791,48 @@
         { id: 6, name: "Kupfer",    shortName: "Kupfer",   nameEn: "Copper",      shortNameEn: "Copper",   hex: "#c86428", light: "#eb9056", dark: "#863c10", symbol: `<line x1="12" y1="4" x2="12" y2="20" stroke="rgba(255,242,226,0.88)" stroke-width="2.1"/><line x1="5" y1="12" x2="19" y2="12" stroke="rgba(255,242,226,0.88)" stroke-width="2.1"/>` },
         { id: 7, name: "Perlweiß",  shortName: "Perl",     nameEn: "Pearl White", shortNameEn: "Pearl",    hex: "#d6cfc0", light: "#f2ede2", dark: "#9e9686", symbol: `<rect x="6" y="6" width="12" height="12" rx="1.5" fill="none" stroke="rgba(58,48,36,0.72)" stroke-width="2"/>` },
         { id: 8, name: "Altrosa",   shortName: "Rosa",     nameEn: "Dusty Rose",  shortNameEn: "Rose",     hex: "#c8688c", light: "#e897b5", dark: "#883b58", symbol: `<path d="M12 19s-7-4.4-7-9.2A3.8 3.8 0 0 1 12 7a3.8 3.8 0 0 1 7 2.8C19 14.6 12 19 12 19z" fill="none" stroke="rgba(255,240,246,0.86)" stroke-width="1.9"/>` },
-        { id: 9, name: "Olivgold",  shortName: "Oliv",     nameEn: "Olive Gold",  shortNameEn: "Olive",    hex: "#8a9c32", light: "#b6c959", dark: "#5b6918", symbol: `<path d="M12 3l2.2 6.8H21l-5.5 4 2.1 6.8L12 16.5l-5.6 4.1 2.1-6.8L3 9.8h6.8z" fill="none" stroke="rgba(255,252,230,0.84)" stroke-width="1.7"/>` }
+        { id: 9, name: "Olivgold",  shortName: "Oliv",     nameEn: "Olive Gold",  shortNameEn: "Olive",    hex: "#8a9c32", light: "#b6c959", dark: "#5b6918", symbol: `<path d="M12 3l2.2 6.8H21l-5.5 4 2.1 6.8L12 16.5l-5.6 4.1 2.1-6.8L3 9.8h6.8z" fill="none" stroke="rgba(255,252,230,0.84)" stroke-width="1.7"/>` },
+        { id:10, name:"Regenbogen", nameEn:"Rainbow", hex:"#957eea", light:"#f9c5fc", dark:"#6766bf",
+          symbol:'<path fill="#fffde1" d="M12 0Q13 11 23 12Q13 13 12 24Q11 13 1 12Q11 11 12 0"/>' }
       ];
 
       const I18N = {
         de: {
-          tagline: "Alchemie-Sortierspiel",
+          sky: "Sonne & Mond", prism: "Regenbogen", eclipse: "Finsternis",
+          day: "Tag", night: "Nacht", left: n => n === 1 ? "Noch 1 Guss" : "Noch " + n + " Güsse",
+          turn: name => "→ " + name + " · +1 Zug", switchHint: "Wechsle die Tageszeit mit der Uhr.",
+          asleep: phase => "Dieser Flakon ist nur " + (phase === 1 ? "am Tag" : "nachts") + " aktiv.",
+          clockRule: "Sonnenflakons sind am Tag aktiv, Mondflakons nachts. Nach drei Güssen wechselt die Tageszeit. Ein früherer Wechsel kostet einen Zug und startet die drei Güsse neu.",
+          prismRule: "Ein Regenbogen übernimmt dauerhaft die oberste Zielfarbe. Er ergänzt nur Farben mit fehlenden Schichten. In einem leeren Flakon bleibt er ein Joker.",
+          aim: "Gieße den Joker auf eine leuchtende Zielfarbe.",
+          prismCount: n => n ? "✧  Verfügbare Regenbogen-Elixiere · " + n : "✧  Alle Joker haben eine Farbe",
+          noMatch: "Diese Farbe ist vollständig. Wähle eine andere Farbe.",
+          sunGoal: "Vollende den ersten Flakon am Tag", nightGoal: "Vollende zwei Flakons nachts",
+          pureGoal: "Vollende drei Flakons, bevor ein Joker Farbe annimmt",
+          bindGoal: n => n === 1 ? "Gib dem Joker eine Farbe" : "Gib beiden Jokern eine Farbe",
+          swiftGoal: n => "Leere Flakon " + n + " in höchstens 8 Zügen",
+          doubleGoal: "Vollende zwei Flakons in Folge",
+          frost: "Feuer & Eis", burner: "Bunsenbrenner", ice: "Gefroren", hot: "Heiß",
+          needHeat: c => `Erhitze ${c} über der Flamme und gieße es aufs Eis.`,
+          thawed: "Eis geschmolzen!", earned: "Auftrag erfüllt · Bonus-Flakon frei!",
+          stuck: "Sackgasse! Gehe einen Zug zurück oder starte neu.",
+          noSafeHint: "Kein sicherer Tipp. Versuche, einen Zug zurückzugehen.",
+          hintMove: (a,b) => `Flakon ${a} → ${b}`,
+          orderTitle: "Auftrag", missed: "Verpasst", ready: "Erfüllt", used: "Eingesetzt",
+          first: c => `Vollende zuerst ${c}`, pair: "Vollende zwei Flakons",
+          empty: n => `Leere Flakon ${n}`, quick: n => `Vollende einen Flakon in ${n} Zügen`,
+          mist: "Enthülle 5 Schichten", seal: "Brich das Wachssiegel",
+          thaw: n => n === 1 ? "Taue die Eisschicht auf" : "Taue beide Eisschichten auf",
+          bonusRule: "Der Auftrag ist freiwillig. Erst der Einsatz des Bonus-Flakons kostet einen Stern. Mindestens ein Stern bleibt.",
+          heatRule: "Gieße die Farbe des Eises in den Flakon über dem Brenner. Gieße das heiße Elixier auf das gleichfarbige Eis. Danach haben beide Schichten wieder Raumtemperatur.",
+          blocked: "Bonus-Flakon gesperrt", cost: "Bonus-Flakon einsetzen (−1 Stern)",
+          tagline: "Fire & Frost",
           play: "Spielen",
           backup: "Stand sichern",
           restore: "Stand laden",
-          replaceSave: lvl => `Sicherung bis Level ${lvl} laden? Sie ersetzt deinen aktuellen Spielstand.`,
+          replaceSave: lvl => `Sicherung bis Level ${lvl} laden? Bestwerte und Sterne bleiben erhalten.`,
           invalidSave: "Diese Datei ist keine gültige Olyra-Sicherung.",
+          recovered: "Zugfolge beschädigt. Level neu gestartet. Sterne, Bestwerte und die ursprünglichen Züge bleiben in der Sicherung erhalten.",
           saveFailed: "Speichern fehlgeschlagen. Sichere deinen Stand über die Level-Auswahl. Zum Schließen tippen.",
           continueBtn: (lvl) => `Weiter · Level ${lvl}`,
           levelsBtn: "Level-Auswahl",
@@ -1668,11 +1884,13 @@
           filterWarn: (c) => `Filter: Hier darf nur ${c} hinein!`,
           sealedMsg: "Flakon versiegelt!",
           sealBrokenMsg: "Siegel gebrochen! Flakon freigegeben!",
-          bonusAddedMsg: "Bonus-Flakon hinzugefügt! (max. 2 Sterne)",
+          bonusAddedMsg: "Bonus-Flakon eingesetzt · −1 Stern (mind. 1)",
           deadlockMsg: "Keine Züge mehr! Zurück oder + Flakon.",
-          deadlockHintMsg: "Sackgasse! Nutze Zurück oder + Flakon.",
-          unsolvableHintMsg: "Von hier unlösbar – gehe einen Zug zurück!",
           modeTips: {
+            sky: "Achte auf die Uhr. Nach drei Güssen wird es Nacht.",
+            prism: "Wähle den Regenbogen und dann eine leuchtende Zielfarbe.",
+            eclipse: "Plane Brenner, Tageszeit und Joker zusammen.",
+            frost: "Erhitze die Eisfarbe über der Flamme und gieße sie aufs Eis.",
             mystery: "Nebel-Elixiere: Verdeckte (?) Schichten enthüllen sich erst oben.",
             tight: "Engpass: Nur 1 freier Puffer-Flakon – vorausschauend planen!",
             locked: "Wachssiegel: Schließe die abgebildete Farbe, um den Flakon zu öffnen.",
@@ -1698,12 +1916,41 @@
           }
         },
         en: {
-          tagline: "Alchemy Sorting Puzzle",
+          sky: "Sun & Moon", prism: "Rainbow", eclipse: "Eclipse",
+          day: "Day", night: "Night", left: n => n === 1 ? "1 pour left" : n + " pours left",
+          turn: name => "→ " + name + " · +1 move", switchHint: "Use the clock to switch phases.",
+          asleep: phase => "This flask is active only " + (phase === 1 ? "during the day." : "at night."),
+          clockRule: "Sun flasks work by day, moon flasks at night. The phase changes every three pours. Switching early costs one move and resets the count.",
+          prismRule: "A rainbow permanently takes the top color of its target. It can only fill a missing layer. In an empty flask it stays wild.",
+          aim: "Pour the rainbow onto a glowing target color.",
+          prismCount: n => n ? "✧  Rainbow elixirs left · " + n : "✧  All rainbows have a color",
+          noMatch: "That color is complete. Choose another color.",
+          sunGoal: "Finish the first flask by day", nightGoal: "Finish two flasks at night",
+          pureGoal: "Finish three flasks before binding a rainbow",
+          bindGoal: n => n === 1 ? "Give the rainbow a color" : "Give both rainbows a color",
+          swiftGoal: n => "Empty flask " + n + " within 8 moves",
+          doubleGoal: "Finish two flasks on consecutive moves",
+          frost: "Fire & Frost", burner: "Bunsen burner", ice: "Frozen", hot: "Hot",
+          needHeat: c => `Heat ${c} over the flame and pour it onto the ice.`,
+          thawed: "Ice melted!", earned: "Order complete · Bonus flask unlocked!",
+          stuck: "No moves left! Undo a move or restart.",
+          noSafeHint: "No safe hint found. Try undoing a move.",
+          hintMove: (a,b) => `Flask ${a} → ${b}`,
+          orderTitle: "Order", missed: "Missed", ready: "Complete", used: "Used",
+          first: c => `Finish ${c} first`, pair: "Complete two flasks",
+          empty: n => `Empty flask ${n}`, quick: n => `Finish a flask in ${n} moves`,
+          mist: "Reveal 5 layers", seal: "Break the wax seal",
+          thaw: n => n === 1 ? "Thaw the frozen layer" : "Thaw both frozen layers",
+          bonusRule: "Orders are optional. Only using the bonus flask costs a star. You always keep at least one.",
+          heatRule: "Pour the matching color into the flask over the burner, then pour the hot elixir onto the ice. Both return to room temperature.",
+          blocked: "Bonus flask locked", cost: "Use bonus flask (−1 star)",
+          tagline: "Fire & Frost",
           play: "Play",
           backup: "Back up save",
           restore: "Load save",
-          replaceSave: lvl => `Load backup up to level ${lvl}? It will replace your current progress.`,
+          replaceSave: lvl => `Load backup up to level ${lvl}? Best scores and stars are kept.`,
           invalidSave: "This file is not a valid Olyra backup.",
+          recovered: "Damaged move list. Level restarted. Your backup retains your stars, best scores and the original moves.",
           saveFailed: "Could not save. Back up your game from Levels. Tap to dismiss.",
           continueBtn: (lvl) => `Continue · Level ${lvl}`,
           levelsBtn: "Levels",
@@ -1755,11 +2002,13 @@
           filterWarn: (c) => `Filter: Only ${c} may be poured here!`,
           sealedMsg: "Flask sealed!",
           sealBrokenMsg: "Seal broken! Flask unlocked!",
-          bonusAddedMsg: "Bonus flask added! (max 2 stars)",
+          bonusAddedMsg: "Bonus flask used · −1 star (minimum 1)",
           deadlockMsg: "No moves left! Undo or add a flask.",
-          deadlockHintMsg: "Dead end! Try Undo or + Flask.",
-          unsolvableHintMsg: "Unsolvable from here – undo a move!",
           modeTips: {
+            sky: "Watch the clock. Night falls after three pours.",
+            prism: "Select a rainbow, then choose a glowing target color.",
+            eclipse: "Plan the burner, clock and rainbows together.",
+            frost: "Heat the matching color over the flame, then pour it onto the ice.",
             mystery: "Mist Elixirs: Hidden (?) layers reveal once they reach the top.",
             tight: "Bottleneck: Only 1 buffer flask – plan ahead!",
             locked: "Wax Seal: Complete the shown color to unlock this flask.",
@@ -1903,6 +2152,22 @@
           gain.connect(this.ctx.destination);
           osc.start(t);
           osc.stop(t + 0.11);
+        }
+
+        playThaw() {
+          if (!this.enabled || !this.ctx) return;
+          const ctx = this.ctx;
+          [2130, 1590, 2860, 975].forEach((hz, i) => {
+            const t = ctx.currentTime + i * 0.044;
+            const tone = ctx.createOscillator(), gain = ctx.createGain();
+            tone.frequency.setValueAtTime(hz, t);
+            tone.frequency.exponentialRampToValueAtTime(hz * 0.68, t + 0.11);
+            gain.gain.setValueAtTime(0.034, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+            tone.connect(gain).connect(ctx.destination);
+            tone.start(t);
+            tone.stop(t + 0.2);
+          });
         }
 
         playSeal() {
@@ -2315,7 +2580,7 @@
         return true;
       }
 
-      function runGreedyBot(initial, rng, maxSteps = 220) {
+      function runGreedyBot(initial, rng, maxSteps = 220, trace = null) {
         const flasks = initial.flasks.map((f) => f.slice());
         const hiddenCounts = initial.hiddenCounts ? initial.hiddenCounts.slice() : flasks.map(() => 0);
         const locks = initial.locks ? initial.locks.map((l) => (l ? { ...l } : null)) : flasks.map(() => null);
@@ -2356,6 +2621,7 @@
             return { solved: false, deadlocked: true, moves };
           }
           visited.add(picked.key);
+          if (trace) trace.push({ from:picked.c.from, to:picked.c.to });
           for (let i = 0; i < flasks.length; i++) {
             flasks[i] = picked.fNext[i];
             hiddenCounts[i] = picked.hNext[i];
@@ -2621,20 +2887,29 @@
       function computeParMoves(puzzle, seedBase) {
         let best = Infinity;
         // 1) Deterministic greedy
-        const g0 = runGreedyBot(puzzle, null, 200);
-        if (g0.solved && g0.moves < best) best = g0.moves;
+        function considerGreedy(rng) {
+          const path = [];
+          const result = runGreedyBot(puzzle, rng, 200, path);
+          if (result.solved && result.moves < best) {
+            best = result.moves;
+            puzzle.route = path;
+          }
+        }
+        considerGreedy(null);
 
         // 2) Quick randomized greedy rollouts
         const rng = mulberry32(seedBase + 5557);
         for (let r = 0; r < 6; r++) {
-          const gr = runGreedyBot(puzzle, rng, 200);
-          if (gr.solved && gr.moves < best) best = gr.moves;
+          considerGreedy(rng);
         }
 
         // 3) Bounded BFS for short optimal/near-optimal Par on smaller/medium levels
         if (puzzle.cfg.colors <= 6) {
           const bfs = solveFromState(puzzle, 2600);
-          if (bfs.solved && bfs.path.length < best) best = bfs.path.length;
+          if (bfs.solved && bfs.path.length < best) {
+            best = bfs.path.length;
+            puzzle.route = bfs.path;
+          }
         }
 
         if (best === Infinity) {
@@ -2697,14 +2972,471 @@
           }
         }
 
+        if (!bestCandidate) return null;
         bestCandidate.parMoves = computeParMoves(bestCandidate, level * 7919);
         return bestCandidate;
+      }
+
+      // The version belongs to a run, not a player. Keep generateLevel and its
+      // RNG unchanged so the action log of an unfinished classic game still fits.
+      const CLASSIC = 1, FIRE_FROST = 2, CELESTIAL = 3, WILD = 10;
+      const isFrostLevel = n => n >= 50 && ((n - 50) % 4 === 0 || n % 10 === 0);
+      function frostConfig(n) {
+        return { type: "frost", label: "Feuer & Eis", badge: "❄", colors: Math.min(9, 6 + Math.floor((n - 50) / 10)),
+          buffers: [4, 4], colorSize: 4, steps: 110, difficulty: n % 5 ? 2 : 3, isBoss: n % 5 === 0 };
+      }
+
+      // Each bit marks one hot layer, counted from the bottom. Ice is always
+      // exposed: it cannot move or be covered until the matching hot pour.
+      function hotTop(b, i) {
+        return !!(b.heat[i] & (1 << (b.flasks[i].length - 1)));
+      }
+
+      function canPour(b, a, d) {
+        const src = b.flasks[a], dst = b.flasks[d];
+        return !!(a !== d && src?.length && dst && activeGlass(b, a) && activeGlass(b, d) && !b.locks[a] && !b.locks[d] && !b.ice[a] &&
+          !isFlaskComplete(src, b.colorSize) && !isFlaskComplete(dst, b.colorSize) &&
+          dst.length < b.capacities[d] && (!dst.length || (src.at(-1) === WILD
+            ? missingColor(b, dst.at(-1)) : dst.at(-1) === src.at(-1))) &&
+          (b.filters[d] === null || b.filters[d] === src.at(-1)) && (!b.ice[d] || hotTop(b, a)));
+      }
+
+      // A single transition for play, undo replay, generation and hints.
+      function pour(b, a, d) {
+        const thaw = b.ice[d], before = b.flasks[d].length;
+        const bind = b.flasks[a].at(-1) === WILD && before > 0;
+        const amount = applyMoveSim(b.flasks, b.hiddenCounts, b.locks, a, d, b.capacities, b.colorSize);
+        // Bind after the transfer so no other layer can join this pour.
+        if (bind) b.flasks[d][before] = b.flasks[d][before-1];
+        const left = b.flasks[a].length;
+        for (let k = 0; k < amount; k++) {
+          const hot = b.heat[a] & (1 << (left + amount - 1 - k));
+          if (d === b.burner || (hot && !thaw)) b.heat[d] |= 1 << (before + k);
+        }
+        b.heat[a] &= (1 << left) - 1;
+        b.ice[d] = false;
+        b.moves++;
+        if (b.phase || b.wildCount) afterPour(b, d, bind);
+        if (b.order && !b.earned && meetsOrder(b, a, d)) b.earned = true;
+        return thaw;
+      }
+
+      function available(b) {
+        const moves = getValidForwardMoves(b.flasks, b).filter(m => canPour(b, m.from, m.to));
+        if (b.bound < b.wildCount) {
+          for (let from=0; from<b.flasks.length; from++) {
+            if (b.flasks[from].at(-1) !== WILD) continue;
+            for (let to=0; to<b.flasks.length; to++) {
+              if (b.flasks[to].length && canPour(b, from, to)) moves.push({from, to, score:15});
+            }
+          }
+        }
+        if (b.burner < 0 || !b.ice.some(Boolean)) return moves;
+        // A transfer between empty and pure glasses can be necessary to heat a color.
+        const colors = new Set(b.flasks.filter((_, i) => b.ice[i]).map(f => f.at(-1)));
+        for (let i = 0; i < b.flasks.length; i++) {
+          for (const [from, to] of [[i, b.burner], [b.burner, i]]) {
+            if (canPour(b, from, to) && !moves.some(m => m.from === from && m.to === to))
+              moves.push({ from, to, score: 0 });
+          }
+        }
+        for (const m of moves) {
+          if (b.ice[m.to]) m.score += 60;
+          if (m.to === b.burner && colors.has(b.flasks[m.from].at(-1))) m.score += 30;
+        }
+        return moves;
+      }
+
+      function copyPosition(b) {
+        return { ...b, flasks: cloneFlasks(b.flasks), locks: cloneLocks(b.locks),
+          hiddenCounts: b.hiddenCounts.slice(), heat: b.heat.slice(), ice: b.ice.slice() };
+      }
+
+      function positionKey(b) {
+        // Keep burner, lock, filter and hidden/thermal state attached to each stack.
+        return b.phase + '/' + b.ticks + '/' + b.flasks.map((f,i) => [b.gates[i], i === b.burner ? 'B' : '', b.capacities[i],
+          b.filters[i], b.locks[i]?.color, b.hiddenCounts[i], b.ice[i] ? 1 : 0,
+          b.heat[i], f.join('.')].join(':')).sort().join('|');
+      }
+
+      function canShiftToMove(b) {
+        return b.phase && available({...b, phase:3-b.phase}).length > 0;
+      }
+
+      // Fixed expansion bounds, never a wall-clock budget: identical seeds on
+      // slower devices must generate exactly the same board for replays.
+      function findRoute(board, budget = 1200) {
+        const seen = new Set(), path = [];
+        const limit = 7 * board.cfg.colors + 12;
+        function visit(b) {
+          if (isBoardSolved(b.flasks, b.colorSize)) return true;
+          if (path.length >= limit || budget-- <= 0) return false;
+          const key = positionKey(b);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          const moves = available(b).sort((a,b) => b.score - a.score);
+          if (canShiftToMove(b)) moves.push({shift:true});
+          for (const {from, to, shift} of moves) {
+            if (budget <= 0) break;
+            const next = copyPosition(b);
+            if (shift) shiftPhase(next);
+            else pour(next, from, to);
+            path.push(shift ? {shift:true} : {from, to});
+            if (visit(next)) return true;
+            path.pop();
+          }
+          return false;
+        }
+        return visit(board) ? path : null;
+      }
+
+      function meetsOrder(b, from, to) {
+        const o = b.order;
+        switch (o.kind) {
+          case "first": return isFlaskComplete(b.flasks[to], b.colorSize) &&
+            b.flasks[to][0] === o.color && completed(b) === 1;
+          case "pair": return completed(b) >= 2;
+          case "empty": return from === o.index && !b.flasks[from].length;
+          case "quick": return b.moves <= o.limit && completed(b) > 0;
+          case "mist": return b.hiddenCounts.reduce((a,n) => a+n, 0) <= o.remaining;
+          case "seal": return !b.locks.some(Boolean);
+          case "thaw": return !b.ice.some(Boolean);
+          default: return extraOrders(b, from, to);
+        }
+      }
+      function completed(b) {
+        return b.flasks.filter(f => isFlaskComplete(f, b.colorSize)).length;
+      }
+      function missed(b) {
+        return !b.earned && ((b.order?.kind === "first" && completed(b) > 0) ||
+          (b.order?.kind === "quick" && b.moves >= b.order.limit) ||
+          (b.order?.kind === "sun" && completed(b) > 0) ||
+          (b.order?.kind === "pure" && b.bound > 0) ||
+          (b.order?.kind === "swift" && b.moves >= 8));
+      }
+      function bonusReady(b) { return !b.order || b.earned; }
+      function rating(b) {
+        const base = b.moves <= b.parMoves ? 3 : b.moves <= Math.ceil(b.parMoves * 1.45) ? 2 : 1;
+        // Preserve the scoring of a run begun on the previous release.
+        if (b.rules === CLASSIC && b.bonusUsed) return Math.min(2, base);
+        return Math.max(1, base - Number(b.bonusUsed));
+      }
+
+      // Derive a reachable order from the same verified, bonus-free solution.
+      function certify(b, level) {
+        const path = b.route || findRoute(b);
+        if (!path) return false;
+        const sim = copyPosition(b);
+        let first, empty;
+        for (const {from, to} of path) {
+          if (!canPour(sim, from, to)) return false;
+          pour(sim, from, to);
+          if (!first && isFlaskComplete(sim.flasks[to], sim.colorSize))
+            first = { color: sim.flasks[to][0], move: sim.moves };
+          if (!empty && sim.moves < path.length && b.flasks[from].length && !sim.flasks[from].length)
+            empty = { kind:"empty", index:from };
+        }
+        if (!first || !isBoardSolved(sim.flasks, sim.colorSize) || sim.ice.some(Boolean)) return false;
+        b.route = path;
+        if (level < 40) {
+          b.parMoves = Math.max(path.length, b.parMoves || 0);
+          return true;
+        }
+        const hidden = b.hiddenCounts.reduce((a,n) => a+n, 0);
+        const choices = [{kind:"pair"}, {kind:"first", color:first.color},
+          {kind:"quick", limit: Math.max(6, first.move + 1)}];
+        if (empty) choices.push(empty);
+        if (b.burner >= 0) b.order = {kind:"thaw", count:b.ice.filter(Boolean).length};
+        else if (level === 46) b.order = {kind:"quick", limit: Math.max(6, first.move)};
+        else if (b.locks.some(Boolean)) b.order = {kind:"seal"};
+        else if (hidden >= 5 && level % 3) b.order = {kind:"mist", remaining:hidden - 5};
+        else b.order = choices[Math.floor(mulberry32(level * 7993)() * choices.length)];
+        b.parMoves = Math.max(b.parMoves || 0, path.length);
+        // An order unlocked by the winning pour would have no practical use.
+        const check = copyPosition(b);
+        for (const {from, to} of path.slice(0, -1)) {
+          pour(check, from, to);
+          if (check.earned) return true;
+        }
+        return false;
+      }
+
+      function prepare(puzzle) {
+        return { ...puzzle, moves: 0, history: [], bonusUsed: false, earned: false,
+          burner: -1, heat: puzzle.flasks.map(() => 0), ice: puzzle.flasks.map(() => false),
+          order: null, route: puzzle.route || null, rules: FIRE_FROST,
+          gates:puzzle.flasks.map(() => 0), phase:0, ticks:0, wildCount:0, bound:0,
+          nightSeals:0, lastSeal:-1, sealPhase:0, doubleSeal:false };
+      }
+
+      function arrangeFrost(b, level, rng) {
+        b.burner = b.flasks.findIndex(f => !f.length);
+        if (b.burner < 0) return false;
+        const targets = b.flasks.map((f,i) => i).filter(i => b.flasks[i].length && b.flasks[i].length < b.colorSize);
+        const used = new Set();
+        while (targets.length && used.size < (level >= 70 ? 2 : 1)) {
+          const i = targets.splice(Math.floor(rng() * targets.length), 1)[0];
+          const color = b.flasks[i].at(-1);
+          if (used.has(color) || !b.flasks.some((f,j) => i !== j && f.includes(color))) continue;
+          used.add(color);
+          b.ice[i] = true;
+        }
+        return used.size === (level >= 70 ? 2 : 1);
+      }
+
+      function previousBoard(level, rules) {
+        if (rules === CLASSIC) {
+          const classic = prepare(generateLevel(level));
+          classic.rules = CLASSIC;
+          return classic;
+        }
+        const frost = isFrostLevel(level);
+        const cfg = frost ? frostConfig(level) : getLevelConfig(level);
+        if (!frost) {
+          const original = generateLevel(level);
+          if (original) {
+            const b = prepare(original);
+            if (certify(b, level)) return b;
+          }
+        }
+        for (let i = 0; i < 18; i++) {
+          const rng = mulberry32(level * 9176 + i * 271 + 44031);
+          const candidate = buildSingleCandidate(cfg, rng);
+          if (!candidate) continue;
+          const b = prepare(candidate);
+          if (frost && !arrangeFrost(b, level, rng)) continue;
+          if (certify(b, level)) return b;
+        }
+        return reserveBoard(level);
+      }
+
+      function reserveBoard(level) {
+        const frost = isFrostLevel(level);
+        const cfg = frost ? frostConfig(level) : getLevelConfig(1);
+        // Small fixed reserve with one space above each icy surface.
+        const flasks = [[0,0,0],[1,1,1],[2,2,2,0],[3,3,3,1],[4,4,4,2],[4,3],[]];
+        const b = prepare({flasks, cfg: {...cfg, colors:5, buffers:[4,4]}, colorSize:4, capacities:flasks.map(()=>4),
+          filters:flasks.map(()=>null), locks:flasks.map(()=>null), hiddenCounts:flasks.map(()=>0)});
+        if (frost) {
+          b.burner = 6;
+          b.ice[0] = true;
+          b.ice[1] = level >= 70;
+        }
+        if (!certify(b, level)) throw Error("Invalid reserve board");
+        return b;
+      }
+
+      // The clock never runs in real time. 0 = unmarked, 1 = sun, 2 = moon.
+      function skyMode(n) {
+        if (n < 80) return null;
+        if (n >= 100 && n % 10 === 0) return "eclipse";
+        if (n === 90) return "prism";
+        if (n % 4) return null;
+        return n >= 96 && n % 8 === 0 ? "prism" : "sky";
+      }
+
+      function skyConfig(n) {
+        const type = skyMode(n);
+        return { ...frostConfig(n), type, colors: Math.min(9, 6 + Math.floor((n - 80) / 8)),
+          badge: type === "sky" ? "☾" : type === "prism" ? "✧" : "◐",
+          difficulty: type === "eclipse" ? 3 : 2, isBoss: type === "eclipse" };
+      }
+
+      function activeGlass(b, i) {
+        return !b.gates[i] || b.gates[i] === b.phase;
+      }
+
+      function shiftPhase(b) {
+        b.phase = 3 - b.phase;
+        b.ticks = 0;
+        b.moves++;
+      }
+
+      function missingColor(b, color) {
+        // Binding to a fifth unit of a color would make the puzzle impossible.
+        return color !== WILD && b.flasks.flat().filter(c => c === color).length < b.colorSize;
+      }
+
+      function afterPour(b, to, bound) {
+        // The third pour belongs to the outgoing phase, even on a seal.
+        const sealed = isFlaskComplete(b.flasks[to], b.colorSize);
+        if (bound) b.bound++;
+        if (sealed) {
+          if (b.phase === 2) b.nightSeals++;
+          b.sealPhase = b.phase;
+          if (b.lastSeal === b.moves - 1) b.doubleSeal = true;
+          b.lastSeal = b.moves;
+        }
+        if (b.phase && ++b.ticks === 3) {
+          b.phase = 3 - b.phase;
+          b.ticks = 0;
+        }
+      }
+
+      function extraOrders(b, from, to) {
+        const o = b.order;
+        switch (o.kind) {
+          case "sun": return b.lastSeal === b.moves && completed(b) === 1 && b.sealPhase === 1;
+          case "night": return b.nightSeals >= 2;
+          case "pure": return !b.bound && completed(b) >= 3;
+          case "bind": return b.bound >= o.count;
+          case "swift": return b.moves <= 8 && from === o.index && !b.flasks[from].length;
+          case "double": return b.doubleSeal;
+        }
+        return false;
+      }
+
+      // Collect orders actually fulfilled before the last move. All counters
+      // run through the same transitions used by the interface and replays.
+      function chooseOrder(b, route, level) {
+        const sim = copyPosition(b);
+        const pool = new Map();
+        for (const step of route) {
+          if (step.shift) {
+            if (!sim.phase) return false;
+            shiftPhase(sim);
+            continue;
+          }
+          const {from, to} = step;
+          if (!canPour(sim, from, to)) return false;
+          pour(sim, from, to);
+          if (sim.moves === route.length) break;
+          const options = [{kind:"double"}];
+          if (b.phase) options.push({kind:"sun"}, {kind:"night"});
+          if (b.wildCount) options.push({kind:"pure"}, {kind:"bind", count:b.wildCount});
+          if (b.burner >= 0) options.push({kind:"thaw", count:2});
+          if (b.flasks[from].length) options.push({kind:"swift", index:from});
+          for (const o of options) {
+            sim.order = o;
+            if (meetsOrder(sim, from, to) && !pool.has(o.kind)) pool.set(o.kind, o);
+          }
+          sim.order = null;
+        }
+        if (!isBoardSolved(sim.flasks, sim.colorSize) || sim.ice.some(Boolean) ||
+            sim.bound !== b.wildCount || sim.moves !== route.length) return false;
+        const choices = [...pool.values()];
+        b.order = (level === 90 && pool.get("bind")) ||
+          choices[Math.floor(mulberry32(level * 5333)() * choices.length)] || {kind:"pair"};
+        b.route = route;
+        b.parMoves = route.length;
+        return true;
+      }
+
+      function weaveSky(base, level, rng) {
+        const cfg = skyConfig(level);
+        const clock = cfg.type !== "prism", rainbow = cfg.type !== "sky";
+        const path = base.route || findRoute(base);
+        if (!path) return null;
+        // Only replace an original surface whose first interaction is a
+        // single-unit pour. Verify the resulting route again after binding.
+        const trial = copyPosition(base), seen = new Set(), tops = [];
+        for (const {from,to} of path) {
+          const size = trial.flasks[from].length;
+          pour(trial, from, to);
+          if (!seen.has(from) && size - trial.flasks[from].length === 1 && !base.ice[from])
+            tops.push(from);
+          seen.add(from);
+          seen.add(to);
+        }
+        if (rainbow && !tops.length) return null;
+        const template = copyPosition(base);
+        template.order = null;
+        template.rules = CELESTIAL;
+        template.cfg = {...cfg, colors:base.cfg.colors};
+        if (rainbow) {
+          const colors = new Set();
+          const max = level === 90 ? 1 : 2;
+          while (tops.length && colors.size < max) {
+            const i = tops.splice(Math.floor(rng() * tops.length), 1)[0];
+            const f = template.flasks[i];
+            if (colors.has(f.at(-1))) continue;
+            colors.add(f.at(-1));
+            f[f.length-1] = WILD;
+          }
+          template.wildCount = colors.size;
+        }
+        // Opposite signs must never be needed together. Both signs occur on
+        // the witness path, and the burner always remains accessible.
+        const pairs = [];
+        if (clock) {
+          const indices = [...seen].filter(i => i !== base.burner);
+          for (const sun of indices) for (const moon of indices) {
+            if (sun === moon || path.some(({from,to}) =>
+                (from === sun && to === moon) || (from === moon && to === sun))) continue;
+            pairs.push([sun,moon]);
+          }
+        } else pairs.push([]);
+        let best = null, cost = Infinity;
+        const offset = Math.floor(rng() * pairs.length);
+        for (let i=0; i<pairs.length; i++) {
+          const [sun,moon] = pairs[(offset+i) % pairs.length];
+          const b = copyPosition(template);
+          b.gates = template.gates.slice();
+          if (clock) {
+            b.phase = 1;
+            b.gates[sun] = 1;
+            b.gates[moon] = 2;
+          }
+          const route = [];
+          let phase = b.phase, ticks = 0;
+          for (const step of path) {
+            const need = b.gates[step.from] || b.gates[step.to];
+            if (need && need !== phase) {
+              route.push({shift:true});
+              phase = need;
+              ticks = 0;
+            }
+            route.push(step);
+            if (clock && ++ticks === 3) { phase = 3 - phase; ticks = 0; }
+          }
+          if (route[0].shift || route.length >= cost) continue;
+          const openings = available(b).filter(m => b.flasks[m.to].length || b.flasks[m.from].length > 1);
+          if (new Set(openings.map(m => m.from)).size < 2) continue;
+          if (!chooseOrder(b, route, level)) continue;
+          best = b;
+          cost = route.length;
+          if (cost === path.length) break;
+        }
+        return best;
+      }
+
+      function celestialBoard(level) {
+        const cfg = skyConfig(level);
+        for (let i=0; i<16; i++) {
+          const rng = mulberry32(78037 * level + 167 * i);
+          const candidate = buildSingleCandidate(cfg, rng);
+          if (!candidate) continue;
+          const base = prepare(candidate);
+          if (cfg.type === "eclipse" && !arrangeFrost(base, level, rng)) continue;
+          const result = weaveSky(base, level, rng);
+          if (result) return result;
+        }
+        // Retain a deterministic, independently tested reserve for each mode.
+        const reserve = reserveBoard(cfg.type === "eclipse" ? 100 : 40);
+        const b = weaveSky(reserve, level, mulberry32(111));
+        if (!b) throw Error("Invalid celestial reserve");
+        return b;
+      }
+
+      function createBoard(level, rules = CELESTIAL) {
+        if (rules === CELESTIAL && skyMode(level)) return celestialBoard(level);
+        const b = previousBoard(level, rules);
+        b.rules = rules;
+        return b;
+      }
+
+      function suggest(board, actions) {
+        if (board.route && actions.every((a,i) => a === "shift" ? board.route[i]?.shift :
+            Array.isArray(a) && a[0] === board.route[i]?.from && a[1] === board.route[i]?.to))
+          return board.route[actions.length];
+        return findRoute(board, 5000)?.[0];
       }
 
       /* =====================================================================
          PERSISTENCE & STATE
       ===================================================================== */
       const defaultSave = {
+        rules: CELESTIAL,
         highestUnlocked: 1,
         currentLevel: 1,
         bestMoves: {},
@@ -2740,9 +3472,13 @@
         }
         if (data.lang === "de" || data.lang === "en") result.lang = data.lang;
         if (data.seenModes && typeof data.seenModes === "object") result.seenModes = data.seenModes;
+        if (Array.isArray(data.recovery?.actions)) result.recovery = data.recovery;
         if (Number.isSafeInteger(data.savedAt)) result.savedAt = data.savedAt;
         if (Array.isArray(data.actions)) {
           result.actions = data.actions;
+          // Existing in-flight saves used the original board, including free bonuses.
+          if (data.rules != null && ![CLASSIC, FIRE_FROST, CELESTIAL].includes(data.rules)) throw Error("Unknown rules");
+          result.rules = data.rules ?? (data.actions.length ? CLASSIC : CELESTIAL);
         } else if (result.currentLevel < result.highestUnlocked) {
           result.currentLevel = data.highestUnlocked;
         }
@@ -2928,7 +3664,7 @@
         const t = T();
 
         document.documentElement.lang = save.lang;
-        document.title = "Olyra";
+        document.title = "Olyra - Fire & Frost";
 
         document.querySelectorAll(".lang-opt").forEach((btn) => {
           btn.classList.toggle("active", btn.dataset.lang === save.lang);
@@ -3048,7 +3784,8 @@
         const maxPerRow = Math.max(...rows);
         const availW = dom.stage.clientWidth - 12;
         // Reserve stage and grid padding, then the status line (which may wrap).
-        const availH = dom.stage.clientHeight - 36 - 28 - 6 - dom.statusPill.parentElement.offsetHeight;
+        const availH = dom.stage.clientHeight - 36 - 28 - 6 - dom.statusPill.parentElement.offsetHeight
+          - (state.burner >= 0 ? 27 : 0);
 
         const gapX = maxPerRow >= 5 ? 10 : 14;
         const gapY = rows.length >= 3 ? 12 : 30;
@@ -3102,6 +3839,8 @@
         if (isHintDst) classes.push("hint-target");
         if (isHidden) classes.push("hidden-during-pour");
         if (isJustUnlocked) classes.push("unlock-pop");
+        if (state.ice[index]) classes.push("iced");
+        if (index === state.burner) classes.push("heating");
 
         // Proportional visual height for mini buffer flasks (Messbecher)
         const baseSlotH = 0.94 / maxCap; // fraction of body per liquid unit
@@ -3118,7 +3857,11 @@
           const bubbleLeft = 18 + ((index * 19 + i * 29) % 62);
           const bubbleDelay = ((index * 0.4 + i * 0.7) % 2.8).toFixed(2);
           const layerClasses = ["liquid-layer"];
+          const cold = isTop && state.ice[index];
+          const hot = state.heat[index] & (1 << i);
           if (isTop) layerClasses.push("top-layer");
+          if (layers[i] === WILD) layerClasses.push("rainbow");
+          if (cold) layerClasses.push("ice-layer");
           if (isMystery) layerClasses.push("mystery-layer");
           if (isRevealed) layerClasses.push("just-revealed");
 
@@ -3127,7 +3870,8 @@
                  style="height:${layerHeightPct}; background: linear-gradient(180deg, ${p.light} 0%, ${p.hex} 34%, ${p.dark} 100%);">
               ${isMystery
                 ? `<span class="mystery-glyph">?</span>`
-                : `<svg class="liquid-symbol" viewBox="0 0 24 24">${p.symbol}</svg>`}
+                : `<svg class="${layers[i] === WILD ? 'prism-star' : 'liquid-symbol'}" viewBox="0 0 24 24">${p.symbol}</svg>`}
+              ${cold ? frostIcon : hot ? fireIcon : ""}
               ${isTop && !isMystery ? `<span class="bubble" style="left:${bubbleLeft}%; animation-delay:${bubbleDelay}s;"></span>` : ""}
             </div>
           `;
@@ -3212,6 +3956,97 @@
         `;
       }
 
+      const fireIcon = `<svg class="temp-mark fire" aria-hidden="true" viewBox="0 0 20 20">
+        <path fill="#ff812f" d="M9 1Q11 7 6 9L5 6Q-2 17 10 19Q23 16 14 5L13 9Z"/>
+        <path fill="#fff5a8" d="M10 9Q4 17 10 18Q16 17 10 9"/></svg>`;
+      const frostIcon = `<svg class="temp-mark" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="#dcfaff" stroke-width="1.7" stroke-linecap="round">
+        <path d="M10 1v18M2 5l16 10M2 15L18 5M7 3l3 3 3-3M7 17l3-3 3 3M2 9l4-1-1-4M2 11l4 1-1 4M18 9l-4-1 1-4M18 11l-4 1 1 4"/></svg>`;
+      const burnerArt = `<svg class="burner" viewBox="0 0 44 29" aria-hidden="true">
+        <g class="flame"><path fill="#ff9e38" d="M22 0C24 7 31 8 26 15H18C12 10 20 7 22 0Z"/>
+        <path fill="#fff6ad" d="M22 6Q31 14 22 16Q15 15 22 6"/></g>
+        <path fill="#895a29" stroke="#edbe79" d="M18 15h8v9l9 1v3H9v-3l9-1z"/>
+        <path stroke="#ffe0a2" d="M20 17v6m-5-8h14"/><path stroke="#9e7447" stroke-width="2" d="M26 21h7l4 5"/></svg>`;
+
+      const sunArt = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle fill="currentColor" cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2L20 4"/></svg>';
+      const moonArt = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2A10 10 0 1 0 22 15A9 9 0 0 1 14 2Z"/><path d="m18 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>';
+      function signArt(gate) {
+        return gate ? '<i class="sign ' + (gate === 1 ? 'sun' : 'moon') + '">' +
+          (gate === 1 ? sunArt : moonArt) + '</i>' : '';
+      }
+
+      function renderClock() {
+        const panel = document.getElementById("skybar"), button = document.getElementById("shift");
+        const label = document.getElementById("phase-status"), t = T();
+        panel.hidden = !state.phase && !state.wildCount;
+        if (panel.hidden) return;
+        panel.dataset.phase = state.phase;
+        button.hidden = !state.phase;
+        const wildSelected = state.flasks[state.selected]?.at(-1) === WILD;
+        if (!state.phase) {
+          label.textContent = wildSelected ? t.aim : t.prismCount(state.wildCount - state.bound);
+          return;
+        }
+        const day = state.phase === 1;
+        label.innerHTML = '<span class="dial" style="--arc:' + ((3-state.ticks)*120) + 'deg">' +
+          (day ? sunArt : moonArt) + "</span><b>" + (day ? t.day : t.night) +
+          "</b><small>" + t.left(3 - state.ticks) + "</small>";
+        button.textContent = t.turn(day ? t.night : t.day);
+        button.disabled = state.isPouring || state.won;
+        button.classList.toggle("guided", !!state.hintPair?.shift ||
+          (!state.deadlocked && !state.won && !available(state).length && canShiftToMove(state)));
+      }
+
+      document.getElementById("shift").addEventListener("click", () => {
+        if (!state.phase || state.isPouring || state.won) return;
+        sound.unlock();
+        clearHint();
+        state.selected = null;
+        state.history.push(snapshot());
+        shiftPhase(state);
+        save.actions.push("shift");
+        persistSave();
+        sound.playSelect();
+        clearStatus();
+        renderBoard();
+        checkWinOrDeadlock();
+      });
+
+      function renderOrder() {
+        const panel = document.getElementById("order");
+        const o = state.order, t = T(), locked = !bonusReady(state);
+        const button = dom.btnAddFlask;
+        button.classList.toggle("chained", locked);
+        if (!state.earned || state.bonusUsed) button.classList.remove("released");
+        button.setAttribute("aria-label", state.bonusUsed ? t.used : locked ? t.blocked : t.cost);
+        panel.hidden = !o;
+        if (!o) return;
+        let label, progress = "";
+        switch (o.kind) {
+          case "sun": label = t.sunGoal; break;
+          case "night": label = t.nightGoal; progress = state.nightSeals + "/2"; break;
+          case "bind": label = t.bindGoal(o.count); progress = state.bound + "/" + o.count; break;
+          case "pure": label = t.pureGoal; progress = Math.min(3,completed(state)) + "/3"; break;
+          case "swift": label = t.swiftGoal(o.index+1); progress = state.moves + "/8"; break;
+          case "double": label = t.doubleGoal; progress = (state.moves === state.lastSeal ? 1 : 0) + "/2"; break;
+          case "first": label = t.first(potionName(POTIONS[o.color])); break;
+          case "pair": label = t.pair; progress = completed(state) + "/2"; break;
+          case "empty": label = t.empty(o.index + 1); break;
+          case "quick": label = t.quick(o.limit); progress = state.moves + "/" + o.limit; break;
+          case "mist": label = t.mist; progress = (5 + o.remaining - state.hiddenCounts.reduce((a,n)=>a+n,0)) + "/5"; break;
+          case "seal": label = t.seal; break;
+          case "thaw": label = t.thaw(o.count); progress = (o.count - state.ice.filter(Boolean).length) + "/" + o.count; break;
+        }
+        panel.dataset.outcome = state.earned ? "earned" : missed(state) ? "missed" : "open";
+        document.getElementById("order-label").textContent = label;
+        document.getElementById("order-progress").textContent = state.bonusUsed ? "−1★" :
+          state.earned ? "✓ " + t.ready : missed(state) ? t.missed : progress;
+        const help = [state.phase && t.clockRule, state.wildCount && t.prismRule,
+          state.burner >= 0 && t.heatRule, t.bonusRule].filter(Boolean).join("\n\n");
+        document.getElementById("order-help").textContent = help;
+        panel.querySelector("summary").setAttribute("aria-label", t.orderTitle + " · " + label + " · " +
+          document.getElementById("order-progress").textContent);
+      }
+
       function renderBoard() {
         applyResponsiveDimensions();
         const rows = computeRowLayout(state.flasks.length);
@@ -3225,18 +4060,30 @@
             const filterColor = state.filters[idx];
             const lock = state.locks[idx];
             let aria = T().flaskAria(idx + 1);
+            const gate = state.gates[idx];
+            const inactive = !activeGlass(state,idx);
+            const match = state.flasks[state.selected]?.at(-1) === WILD && state.flasks[idx].length &&
+              canPour(state, state.selected, idx);
+            if (gate) aria += " · " + (gate === 1 ? T().day : T().night);
+            if (inactive) aria += " · " + T().asleep(gate);
+            if (state.flasks[idx].at(-1) === WILD) aria += " · " + T().prism;
+            if (idx === state.burner) aria += " · " + T().burner;
+            if (state.ice[idx]) aria += " · " + T().ice;
+            if (hotTop(state,idx)) aria += " · " + T().hot;
             if (lock) aria += T().flaskLockedAria(potionName(POTIONS[lock.color]));
             else if (filterColor !== null) aria += T().flaskFilterAria(potionName(POTIONS[filterColor]));
             else if (cap < state.colorSize) aria += T().flaskMiniAria(cap);
             rowHtml += `
-              <div class="flask-slot" data-slot-index="${idx}" role="button" aria-label="${aria}">
+              <div class="flask-slot${inactive ? " sleeping" : ""}${match ? " match-wild" : ""}" data-slot-index="${idx}" role="button" aria-label="${aria}">
+                ${state.order || state.hintPair ? `<span class="flask-number" aria-hidden="true">${idx+1}${signArt(gate)}</span>` : ""}
                 ${buildFlaskMarkup(state.flasks[idx], idx)}
+                ${idx === state.burner ? burnerArt : ""}
               </div>
             `;
             idx++;
           }
           html += `
-            <div class="flask-row-wrap">
+            <div class="flask-row-wrap${state.burner >= idx-rCount && state.burner < idx ? " burner-row" : ""}">
               <div class="flask-row">${rowHtml}</div>
               <div class="shelf-ledge"></div>
             </div>
@@ -3273,17 +4120,19 @@
           const dots = "●".repeat(state.cfg.difficulty) + "○".repeat(3 - state.cfg.difficulty);
           dom.modeBanner.style.display = "inline-flex";
           dom.modeBanner.className = "mode-banner" + (state.cfg.isBoss ? " boss" : " special");
-          dom.modeBanner.innerHTML = `<span>${modeLabel(state.cfg.label)}</span><span class="mode-diff">${dots}</span>`;
+          dom.modeBanner.innerHTML = `<span>${t[state.cfg.type] || modeLabel(state.cfg.label)}</span><span class="mode-diff">${dots}</span>`;
         } else {
           dom.modeBanner.style.display = "none";
         }
 
         dom.btnUndo.disabled = state.history.length === 0 || state.isPouring || state.won;
-        dom.btnAddFlask.disabled = state.bonusUsed || state.isPouring || state.won;
-        dom.badgeBonus.textContent = state.bonusUsed ? "0/1" : "1/1";
+        renderOrder();
+        renderClock();
+        dom.btnAddFlask.disabled = state.bonusUsed || state.isPouring || state.won || !bonusReady(state);
+        dom.badgeBonus.textContent = state.bonusUsed ? "0/1" : bonusReady(state) ? "−1★" : "🔒";
 
         dom.btnUndo.classList.toggle("highlight-deadlock", state.deadlocked && state.history.length > 0);
-        dom.btnAddFlask.classList.toggle("highlight-deadlock", state.deadlocked && !state.bonusUsed);
+        dom.btnAddFlask.classList.toggle("highlight-deadlock", state.deadlocked && bonusReady(state) && !state.bonusUsed);
         dom.btnRestart.classList.toggle("highlight-deadlock", state.deadlocked);
 
         dom.btnSymbols.classList.toggle("active", save.symbolsOn);
@@ -3305,12 +4154,20 @@
           locks: cloneLocks(board.locks),
           filters: board.filters.slice(),
           bonusUsed: board.bonusUsed,
+          heat: board.heat.slice(),
+          ice: board.ice.slice(),
+          phase: board.phase, ticks: board.ticks, bound: board.bound,
+          nightSeals: board.nightSeals, lastSeal: board.lastSeal,
+          sealPhase: board.sealPhase, doubleSeal: board.doubleSeal,
+          earned: board.earned,
           moves: board.moves
         };
       }
 
       function addBonus(board = state) {
         board.flasks.push([]);
+        board.ice.push(false);
+        board.heat.push(0);
         board.capacities.push(board.colorSize);
         board.hiddenCounts.push(0);
         board.locks.push(null);
@@ -3323,48 +4180,47 @@
       function replay(actions, board = state) {
         for (const action of actions) {
           if (isBoardSolved(board.flasks, board.colorSize)) return false;
-          if (action === "bonus" && !board.bonusUsed) {
+          if (action === "shift" && board.phase) {
+            board.history.push(snapshot(board));
+            shiftPhase(board);
+            continue;
+          }
+          if (action === "bonus" && !board.bonusUsed && bonusReady(board)) {
             board.history.push(snapshot(board));
             addBonus(board);
             continue;
           }
           if (!Array.isArray(action) || action.length !== 2 || !action.every(Number.isInteger)) return false;
           const [a, b] = action;
-          const src = board.flasks[a], dst = board.flasks[b];
-          if (!src?.length || !dst || a === b || board.locks[a] || board.locks[b] ||
-              isFlaskComplete(src, board.colorSize) || isFlaskComplete(dst, board.colorSize) ||
-              dst.length >= board.capacities[b] || (dst.length && dst.at(-1) !== src.at(-1)) ||
-              (board.filters[b] !== null && board.filters[b] !== src.at(-1))) return false;
+          if (!canPour(board, a, b)) return false;
           board.history.push(snapshot(board));
-          applyMoveSim(board.flasks, board.hiddenCounts, board.locks, a, b, board.capacities, board.colorSize);
-          board.moves++;
+          pour(board, a, b);
         }
         return true;
       }
 
       function startLevel(level, resume = false) {
+        document.getElementById("order").open = false;
         dom.stage.scrollTop = 0;
-        state.level = level;
+        const rules = resume ? save.rules : CELESTIAL;
+        const board = createBoard(level, rules);
+        if (resume && !replay(save.actions, board)) {
+          // Keep the original log available in exports even if a stored move
+          // was damaged. Reopen the level with its records and settings intact.
+          save.recovery = { level, rules, actions: save.actions };
+          warning.textContent = T().recovered;
+          warning.hidden = false;
+          return startLevel(level);
+        }
+        Object.assign(state, board, { level });
         save.currentLevel = level;
+        save.rules = rules;
         if (!resume) {
           save.actions = [];
           persistSave();
         }
 
-        const generated = generateLevel(level);
-        state.cfg = generated.cfg;
-        state.colorSize = generated.colorSize;
-        state.flasks = cloneFlasks(generated.flasks);
-        state.capacities = generated.capacities.slice();
-        state.filters = generated.filters.slice();
-        state.locks = cloneLocks(generated.locks);
-        state.hiddenCounts = generated.hiddenCounts.slice();
-        state.parMoves = generated.parMoves;
-
         state.selected = null;
-        state.moves = 0;
-        state.history = [];
-        state.bonusUsed = false;
         state.isPouring = false;
         state.deadlocked = false;
         state.won = false;
@@ -3373,7 +4229,6 @@
         clearHint();
 
         if (resume && save.actions.length) {
-          if (!replay(save.actions)) return startLevel(level);
           if (isBoardSolved(state.flasks, state.colorSize)) {
             recordVictory();
             return startLevel(save.currentLevel, true);
@@ -3384,7 +4239,7 @@
         renderBoard();
 
         if (state.deadlocked) {
-          showStatus(T().deadlockMsg, "warn");
+          showStatus(deadlockText(), "warn");
         } else if (level === 1 && !save.tutorialDone) {
           showStatus(T().tutSelect);
         } else if (state.cfg.type !== "classic" && !save.seenModes[state.cfg.type]) {
@@ -3410,9 +4265,19 @@
         el.classList.add("invalid-shake");
       }
 
+      document.addEventListener("click", event => {
+        if (!event.target.closest("#order")) document.getElementById("order").open = false;
+      });
+
       function handleFlaskTap(index) {
         if (state.isPouring || state.won) return;
 
+        if (!activeGlass(state,index)) {
+          sound.playInvalid();
+          shakeFlask(index);
+          showStatus(T().asleep(state.gates[index]), "warn", 2600);
+          return;
+        }
         const lock = state.locks[index];
         if (lock) {
           clearHint();
@@ -3427,6 +4292,12 @@
         const targetSealed = isFlaskComplete(target, state.colorSize);
 
         if (state.selected === null) {
+          if (state.ice[index]) {
+            sound.playInvalid();
+            shakeFlask(index);
+            showStatus(T().needHeat(potionName(POTIONS[target.at(-1)])), "warn", 3000);
+            return;
+          }
           if (target.length === 0 || targetSealed) {
             clearHint();
             sound.playInvalid();
@@ -3461,8 +4332,6 @@
 
         const fromIdx = state.selected;
         const src = state.flasks[fromIdx];
-        const dst = state.flasks[index];
-        const dstCap = state.capacities[index];
         const dstFilter = state.filters[index];
         const srcColor = src[src.length - 1];
 
@@ -3477,15 +4346,11 @@
           return;
         }
 
-        // Validate pour
-        const canPour =
-          src.length > 0 &&
-          !isFlaskComplete(src, state.colorSize) &&
-          !targetSealed &&
-          dst.length < dstCap &&
-          (dst.length === 0 || dst[dst.length - 1] === srcColor);
-
-        if (!canPour) {
+        if (!canPour(state, fromIdx, index)) {
+          if (target.at(-1) === WILD) showStatus(T().aim, "warn", 2600);
+          else if (srcColor === WILD && target.length && !missingColor(state,target.at(-1)))
+            showStatus(T().noMatch, "warn", 2600);
+          else if (state.ice[index]) showStatus(T().needHeat(potionName(POTIONS[target.at(-1)])), "warn", 3000);
           sound.playInvalid();
           vibrate([10, 25, 10]);
           shakeFlask(index);
@@ -3520,7 +4385,7 @@
         const dstEl = dom.flaskGrid.querySelector(`.flask[data-flask-index="${toIdx}"]`);
 
         if (!srcEl || !dstEl) {
-          finishPourState(fromIdx, toIdx, amount, colorId);
+          finishPourState(fromIdx, toIdx, colorId);
           return;
         }
 
@@ -3552,7 +4417,7 @@
         const angle = pourRight ? 58 : -58;
 
         const stream = document.createElement("div");
-        stream.className = "pour-stream";
+        stream.className = colorId === WILD ? "pour-stream rainbow" : "pour-stream";
         const pColor = POTIONS[colorId];
         stream.style.background = `linear-gradient(180deg, ${pColor.light}, ${pColor.hex})`;
         stream.style.left = (dstRect.left + dstRect.width / 2 - 4) + "px";
@@ -3579,22 +4444,19 @@
 
         setTimeout(() => {
           dom.pourOverlay.innerHTML = "";
-          finishPourState(fromIdx, toIdx, amount, colorId);
+          finishPourState(fromIdx, toIdx, colorId);
         }, 430);
       }
 
-      function finishPourState(fromIdx, toIdx, amount, colorId) {
+      function finishPourState(fromIdx, toIdx, colorId) {
         const prevHiddenSrc = state.hiddenCounts[fromIdx] || 0;
-        for (let i = 0; i < amount; i++) {
-          state.flasks[toIdx].push(state.flasks[fromIdx].pop());
-        }
-        state.moves++;
+        const wasEarned = state.earned;
+        const oldLocks = state.locks.slice();
+        const thawed = pour(state, fromIdx, toIdx);
+        colorId = state.flasks[toIdx].at(-1);
         state.isPouring = false;
-
-        // Reveal newly exposed mystery layer on source flask
         const newSrcLen = state.flasks[fromIdx].length;
-        const newHiddenSrc = Math.min(prevHiddenSrc, Math.max(0, newSrcLen - 1));
-        state.hiddenCounts[fromIdx] = newHiddenSrc;
+        const newHiddenSrc = state.hiddenCounts[fromIdx];
         if (newHiddenSrc < prevHiddenSrc && newSrcLen > 0) {
           state.justRevealed = { flask: fromIdx, layer: newSrcLen - 1 };
         }
@@ -3606,19 +4468,15 @@
         }
 
         const sealedNow = isFlaskComplete(state.flasks[toIdx], state.colorSize);
-        const unlockedIndices = [];
-        if (sealedNow) {
-          state.hiddenCounts[toIdx] = 0;
-          for (let i = 0; i < state.locks.length; i++) {
-            if (state.locks[i] && state.locks[i].color === colorId) {
-              state.locks[i] = null;
-              unlockedIndices.push(i);
-            }
-          }
-          state.justUnlocked = unlockedIndices.slice();
-        }
-
+        const unlockedIndices = oldLocks.flatMap((lk,i) => lk && !state.locks[i] ? [i] : []);
+        state.justUnlocked = unlockedIndices;
         renderBoard();
+        if (thawed) {
+          sound.playThaw();
+          const glass = dom.flaskGrid.querySelector('[data-flask-index="' + toIdx + '"]');
+          glass.classList.add("thawed");
+          showStatus(T().thawed, "gold", 1800);
+        }
 
         if (sealedNow) {
           sound.playSeal();
@@ -3650,7 +4508,15 @@
           }
         }
 
+        if (!wasEarned && state.earned) {
+          dom.btnAddFlask.classList.add("released");
+          showStatus(T().earned, "gold", 2600);
+        }
         checkWinOrDeadlock();
+      }
+
+      function deadlockText() {
+        return !bonusReady(state) || state.bonusUsed ? T().stuck : T().deadlockMsg;
       }
 
       function checkWinOrDeadlock() {
@@ -3661,16 +4527,10 @@
           return;
         }
 
-        const validMoves = getValidForwardMoves(state.flasks, {
-          capacities: state.capacities,
-          colorSize: state.colorSize,
-          filters: state.filters,
-          locks: state.locks,
-          hiddenCounts: state.hiddenCounts
-        });
-        if (validMoves.length === 0) {
+        const validMoves = available(state);
+        if (validMoves.length === 0 && !canShiftToMove(state)) {
           state.deadlocked = true;
-          showStatus(T().deadlockMsg, "warn");
+          showStatus(deadlockText(), "warn");
         } else {
           state.deadlocked = false;
         }
@@ -3687,12 +4547,7 @@
       }
 
       function recordVictory() {
-        // Star rating based on REAL Par moves + Bonus flask usage
-        const stars = (state.moves <= state.parMoves && !state.bonusUsed)
-          ? 3
-          : (state.moves <= Math.ceil(state.parMoves * 1.45))
-            ? 2
-            : 1;
+        const stars = rating(state);
 
         const prevBest = save.bestMoves[state.level];
         if (!prevBest || state.moves < prevBest) {
@@ -3705,6 +4560,7 @@
         if (state.level >= save.highestUnlocked) {
           save.highestUnlocked = state.level + 1;
         }
+        save.rules = CELESTIAL;
         save.currentLevel = state.level + 1;
         save.actions = [];
         persistSave();
@@ -3738,13 +4594,7 @@
         const prev = state.history.pop();
         save.actions.pop();
         persistSave();
-        state.flasks = prev.flasks;
-        state.capacities = prev.capacities;
-        state.hiddenCounts = prev.hiddenCounts;
-        state.locks = prev.locks;
-        state.filters = prev.filters;
-        state.bonusUsed = prev.bonusUsed;
-        state.moves = prev.moves;
+        Object.assign(state, prev);
         state.selected = null;
         state.deadlocked = false;
         clearStatus();
@@ -3763,9 +4613,10 @@
 
       dom.btnAddFlask.addEventListener("click", () => {
         sound.unlock();
-        if (state.bonusUsed || state.isPouring || state.won) return;
+        if (state.bonusUsed || state.isPouring || state.won || !bonusReady(state)) return;
         clearHint();
         state.history.push(snapshot());
+        state.selected = null;
         addBonus();
         save.actions.push("bonus");
         persistSave();
@@ -3782,41 +4633,25 @@
         if (state.isPouring || state.won) return;
         clearHint();
 
-        const ctx = {
-          flasks: state.flasks,
-          capacities: state.capacities,
-          colorSize: state.colorSize,
-          filters: state.filters,
-          locks: state.locks,
-          hiddenCounts: state.hiddenCounts
-        };
-
-        const moves = getValidForwardMoves(state.flasks, ctx);
-        if (moves.length === 0) {
+        if (!available(state).length && !canShiftToMove(state)) {
           sound.playInvalid();
-          showStatus(T().deadlockHintMsg, "warn");
+          showStatus(deadlockText(), "warn");
           return;
         }
-
-        // Prefer smart solver path so hint doesn't steer into a deadlock!
-        const solved = solveFromState(ctx, 3500);
-        let chosenMove = null;
-        if (solved.solved && solved.path.length > 0) {
-          chosenMove = solved.path[0];
-        } else if (solved.exhausted) {
+        const chosenMove = suggest(state, save.actions);
+        if (!chosenMove) {
           sound.playInvalid();
-          state.deadlocked = true;
-          updateHUD();
-          showStatus(T().unsolvableHintMsg, "warn", 3200);
+          showStatus(T().noSafeHint, "warn", 3200);
           return;
-        } else {
-          moves.sort((a, b) => b.score - a.score);
-          chosenMove = moves[0];
         }
-
-        state.hintPair = { from: chosenMove.from, to: chosenMove.to };
+        showStatus(chosenMove.shift ? T().switchHint :
+          T().hintMove(chosenMove.from + 1, chosenMove.to + 1), "gold", 2600);
+        state.selected = null;
+        state.hintPair = chosenMove;
         sound.playSelect();
         renderBoard();
+        const source = dom.flaskGrid.querySelector(".hint-source");
+        if (source) source.scrollIntoView({block:"nearest"});
         state.hintTimer = setTimeout(() => {
           state.hintPair = null;
           renderBoard();
@@ -3848,7 +4683,8 @@
           const unlocked = i <= save.highestUnlocked;
           const completed = !!save.bestMoves[i];
           const isCurrent = i === state.level;
-          const lcfg = getLevelConfig(i);
+          const lcfg = isCurrent ? state.cfg : skyMode(i) ? skyConfig(i) :
+            isFrostLevel(i) ? frostConfig(i) : getLevelConfig(i);
           const cls = ["lvl-cell"];
           if (isCurrent) cls.push("current");
           else if (completed) cls.push("completed");
@@ -3860,7 +4696,7 @@
             : "";
 
           html += `
-            <button class="${cls.join(" ")}" data-lvl="${i}" ${unlocked ? "" : "disabled"} title="${t.levelLabel(i)}: ${modeLabel(lcfg.label)}">
+            <button class="${cls.join(" ")}" data-lvl="${i}" ${unlocked ? "" : "disabled"} title="${t.levelLabel(i)}: ${t[lcfg.type] || modeLabel(lcfg.label)}">
               ${badgeHtml}
               <span>${i}</span>
               ${completed ? `<span class="lvl-sub">${starStr || save.bestMoves[i]}</span>` : `<span class="lvl-mode-name">${lcfg.colors}${t.colorAbbr}</span>`}
@@ -3979,18 +4815,27 @@
               JSON.stringify(incoming.bestMoves) !== JSON.stringify(backup.save.bestMoves) ||
               JSON.stringify(incoming.bestStars) !== JSON.stringify(backup.save.bestStars)) throw Error();
           // Validate the entire move list on an isolated board before replacing a save.
-          const test = { ...generateLevel(incoming.currentLevel), moves: 0, history: [], bonusUsed: false };
+          const test = createBoard(incoming.currentLevel, incoming.rules);
           if (!replay(incoming.actions, test)) throw Error();
         } catch {
           alert(T().invalidSave);
           return;
         }
         if (!confirm(T().replaceSave(incoming.highestUnlocked))) return;
+        mergeRecords(incoming, save);
         save = { ...incoming, lang: save.lang, savedAt: save.savedAt };
         dom.modalLevels.classList.remove("open");
         restoreGame();
         persistSave();
       };
+
+      function mergeRecords(incoming, previous) {
+        incoming.highestUnlocked = Math.max(incoming.highestUnlocked, previous.highestUnlocked);
+        for (const [level, stars] of Object.entries(previous.bestStars))
+          incoming.bestStars[level] = Math.max(stars, incoming.bestStars[level] || 0);
+        for (const [level, moves] of Object.entries(previous.bestMoves))
+          incoming.bestMoves[level] = Math.min(moves, incoming.bestMoves[level] || Infinity);
+      }
 
       function restoreGame() {
         sound.enabled = save.soundOn;
